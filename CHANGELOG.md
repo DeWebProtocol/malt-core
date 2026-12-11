@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Assign coordinate derivation IDs 1 (Direct) and 2 (SHA256). Root V remains
+  0. Rebuild affected Roots and their parents from retained inputs.
+
 ### Changed
 
 - Compute CPU KZG openings at every occupancy using a sparse quotient

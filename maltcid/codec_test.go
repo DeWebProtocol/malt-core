@@ -14,9 +14,9 @@ func TestCurrentRootClassification(t *testing.T) {
 		derivation derivation.ProfileID
 		name       string
 	}{
-		{maltcid.Map, derivation.SHA256, "malt-v0-layout1-derivation04"},
-		{maltcid.Map, derivation.Direct, "malt-v0-layout1-derivation03"},
-		{maltcid.List, derivation.Direct, "malt-v0-layout2-derivation03"},
+		{maltcid.Map, derivation.SHA256, "malt-v0-layout1-derivation02"},
+		{maltcid.Map, derivation.Direct, "malt-v0-layout1-derivation01"},
+		{maltcid.List, derivation.Direct, "malt-v0-layout2-derivation01"},
 	} {
 		for _, profile := range []maltcid.ProfileID{maltcid.KZG4096, maltcid.IPA256} {
 			p, err := maltcid.Profile(profile)

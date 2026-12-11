@@ -86,9 +86,9 @@ func TestAuthenticationCandidateNullCellsAndOptionalDefaults(t *testing.T) {
 		t.Fatal("accepted null entry")
 	}
 	for _, state := range []string{
-		`{"descriptor":{"layout":2,"derivation_profile":3,"vc_profile":2}}`,
-		`{"descriptor":{"layout":2,"derivation_profile":3,"vc_profile":2},"entries":null}`,
-		`{"descriptor":{"layout":2,"derivation_profile":3,"vc_profile":2},"entries":[]}`,
+		`{"descriptor":{"layout":2,"derivation_profile":1,"vc_profile":2}}`,
+		`{"descriptor":{"layout":2,"derivation_profile":1,"vc_profile":2},"entries":null}`,
+		`{"descriptor":{"layout":2,"derivation_profile":1,"vc_profile":2},"entries":[]}`,
 	} {
 		if _, err := protocol.DecodeAuthenticationState([]byte(state)); err != nil {
 			t.Fatal("schema defaults rejected", state, err)

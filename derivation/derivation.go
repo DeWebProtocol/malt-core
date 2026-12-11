@@ -15,8 +15,8 @@ type ProfileID uint8
 // These profiles operate only on opaque label bytes. Their IDs identify the
 // current algorithms specified by this package.
 const (
-	Direct ProfileID = 3
-	SHA256 ProfileID = 4
+	Direct ProfileID = 1
+	SHA256 ProfileID = 2
 )
 
 func Supported(profile ProfileID) bool { return profile == Direct || profile == SHA256 }
