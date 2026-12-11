@@ -20,8 +20,8 @@ with candidate preparation, materialization and independent verification.
 The engine consumes narrow `materializer.NodeLookup`/`NodeUpdater` capabilities;
 it contains no persistent ArcTable, CAS, HTTP, application path or trust policy.
 
-Map accepts SHA256 (AA=4) or Direct (AA=3) 32-byte coordinates;
-List uses Direct (AA=3) uint64 coordinates. AA is the Root byte carrying
+Map accepts SHA256 (AA=2) or Direct (AA=1) 32-byte coordinates;
+List uses Direct (AA=1) uint64 coordinates. AA is the Root byte carrying
 the coordinate derivation profile ID. A slash has no special meaning in a
 label; applications supply explicit label traversal steps.
 
@@ -49,7 +49,7 @@ permission to execute it. No fallback derivation or backend inference is used.
 | L | Authentication layout | Permitted inputs |
 | --- | --- | --- |
 | 1 | Map | Original labels routed by AA-derived 32-byte keys |
-| 2 | List | AA=3, unsigned 64-bit indices |
+| 2 | List | AA=1, unsigned 64-bit indices |
 
 | Profile | Algorithm and parameters | Commitment bytes | VC slots |
 | --- | --- | ---: | ---: |
@@ -84,8 +84,8 @@ It is a shared pure function outside `auth`; no mutable rule registry exists.
 
 | AA | Profile | Behavior |
 | --- | --- | --- |
-| 3 | Direct | Parse exactly 32 key bytes or 8 unsigned big-endian index bytes |
-| 4 | SHA256 | Derive a 32-byte key from arbitrary label bytes |
+| 1 | Direct | Parse exactly 32 key bytes or 8 unsigned big-endian index bytes |
+| 2 | SHA256 | Derive a 32-byte key from arbitrary label bytes |
 
 Direct preserves canonical encoding: `Encode(Derive(Direct, label)) == label`.
 Use `coordinate.EncodeIndex` and `coordinate.EncodeKey` to submit precomputed
@@ -105,7 +105,7 @@ names and namespace isolation. Under Direct, any application payload label must
 itself be a canonical coordinate encoding. Private preprocessing is performed
 before submission and may require application-specific payload discovery.
 
-The current engine supports Direct (3) and SHA256 (4).
+The current engine supports Direct (1) and SHA256 (2).
 New profiles require immutable specifications,
 implementation and conformance vectors; unsupported IDs fail closed. The Root
 codec parses profile IDs structurally without importing derivation. `engine`

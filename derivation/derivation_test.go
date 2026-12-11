@@ -50,8 +50,8 @@ func TestOpaqueLabelsAndUnsupportedProfiles(t *testing.T) {
 		}
 		seen[got] = true
 	}
-	for _, profile := range []derivation.ProfileID{0, 1, 2, 5, 255} {
-		if _, err := derivation.Derive(profile, []byte("label")); err == nil {
+	for _, profile := range []derivation.ProfileID{0, 3, 255} {
+		if _, err := derivation.Derive(profile, coordinate.EncodeIndex(42)); err == nil {
 			t.Fatal("unsupported profile accepted", profile)
 		}
 	}

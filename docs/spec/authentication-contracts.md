@@ -25,7 +25,7 @@ initial Root and installed rules/profiles.
 
 There is no string path parser, longest-prefix grouping, inferred backend, or
 implicit terminal selector. Applications choose every step. A full flat path
-can be one AA=4 label; a rooted path supplies separate selectors. The label `@payload` has no special Core meaning.
+can be one AA=2 label; a rooted path supplies separate selectors. The label `@payload` has no special Core meaning.
 
 Applications currently assume a single valid resolution chain. The explicit
 step verifier authenticates the selected chain, not that construction

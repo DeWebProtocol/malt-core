@@ -24,14 +24,14 @@ func TestSelfDescribingRoot(t *testing.T) {
 		if err != nil || got != d || !bytes.Equal(c, value) {
 			t.Fatalf("round trip %v", err)
 		}
-		if root.Prefix().Codec != 0x300104 || maltcid.VersionIDOf(root) != 0 || !maltcid.IsMaltCid(root) {
+		if root.Prefix().Codec != 0x300102 || maltcid.VersionIDOf(root) != 0 || !maltcid.IsMaltCid(root) {
 			t.Fatal("wrong Root codec")
 		}
 		// Lock the agreed wire fields independently of NewRoot/ParseRoot:
 		// exact VC profile, commitment length and commitment, without a prefix.
 		mc := append([]byte{byte(id), byte(p.CommitmentSize)}, c...)
 		hash, _ := mh.Encode(mc, mh.IDENTITY)
-		if !root.Equals(cid.NewCidV1(0x300104, hash)) {
+		if !root.Equals(cid.NewCidV1(0x300102, hash)) {
 			t.Fatal("Root does not match the descriptor and multicommitment encoding")
 		}
 		ref, _, _ := maltcid.RootNode(root)
@@ -52,7 +52,7 @@ func TestSelfDescribingRoot(t *testing.T) {
 		}
 		bad := append([]byte{byte(id) | 128, 0, byte(p.CommitmentSize)}, c...)
 		hash, _ = mh.Encode(bad, mh.IDENTITY)
-		if _, _, err := maltcid.ParseRoot(cid.NewCidV1(0x300104, hash)); err == nil {
+		if _, _, err := maltcid.ParseRoot(cid.NewCidV1(0x300102, hash)); err == nil {
 			t.Fatal("nonminimal profile ID accepted")
 		}
 	}

@@ -56,8 +56,8 @@ needs a fixed owner. Runtime-only MSM/precomputation choices must not allocate
 different cryptographic profiles.
 
 The implementation fixes native keys at 32 bytes and indices at eight canonical
-big-endian bytes. Opaque labels are derived outside auth using Direct (3) or
-SHA256 (4); payload and UnixFS conventions belong to applications. Internal
+big-endian bytes. Opaque labels are derived outside auth using Direct (1) or
+SHA256 (2); payload and UnixFS conventions belong to applications. Internal
 nodes have derivation-independent identities. Exact multicommitment framing and rule IDs are
 recorded in the reference specification. Future normative definitions belong in
 [the reference specifications](../spec/README.md), with executable schemas
