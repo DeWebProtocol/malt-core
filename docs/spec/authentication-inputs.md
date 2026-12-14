@@ -73,10 +73,11 @@ cannot identify a V0 Root's VC profile.
 
 ## Coordinate derivation profiles
 
-Application labels are opaque byte strings. Go APIs use `[]byte`; JSON uses a
-canonical padded standard-base64 string. There is no tagged input union. Empty
-labels are valid for SHA256; JSON null and missing labels are rejected. In Go,
-use an allocated empty slice for an empty label, not nil.
+Application labels are nonempty opaque byte strings. Go APIs reject both
+`nil` and zero-length slices. JSON uses canonical padded standard base64 and
+rejects missing, null and empty labels. The one-byte label `[]byte{0}`
+encodes as `"AA=="` and is valid for SHA256. Applications define separators.
+An ArcSet may have zero bindings and a traversal may have zero steps.
 
 `auth/coordinate.Coordinate` is a Key (`[32]byte`) or Index (`uint64`), with only
 the selected field active. `derivation.Derive(profile, label)` returns this type.
@@ -85,7 +86,7 @@ It is a shared pure function outside `auth`; no mutable rule registry exists.
 | AA | Profile | Behavior |
 | --- | --- | --- |
 | 1 | Direct | Parse exactly 32 key bytes or 8 unsigned big-endian index bytes |
-| 2 | SHA256 | Derive a 32-byte key from arbitrary label bytes |
+| 2 | SHA256 | Derive a 32-byte key from nonempty opaque label bytes |
 
 Direct preserves canonical encoding: `Encode(Derive(Direct, label)) == label`.
 Use `coordinate.EncodeIndex` and `coordinate.EncodeKey` to submit precomputed
@@ -139,7 +140,7 @@ the same ArcSet may be used in either organization or a mixture of them.
 Map routes over all 256 key bits (12 bits per KZG level, 8 per IPA level;
 the final KZG digit is zero-padded). Layout 1 terminal cells contain
 `0x01 || uvarint(label byte length) || original label bytes || targetCID`.
-The length is minimal, the label is opaque (including empty bytes), and the
+The length is positive and minimally encoded, the label is opaque, and the
 target is the complete canonical binary CID. The routing key is recomputed
 from the authenticated label under the selected Root's AA; it is not duplicated
 in the cell. Membership compares exact original label bytes and the target.

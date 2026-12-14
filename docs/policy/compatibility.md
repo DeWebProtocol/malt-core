@@ -25,6 +25,11 @@ identity is part of Roots, internal node references, CIDs and proofs; active
 pre-beta state must be built from current inputs.
 Historical release notes retain their release-specific names and IDs.
 
+Starting with `v0.0.13-rc.2`, Core rejects zero-length labels in inputs and
+Map leaves. The encoding of every nonempty label is unchanged. Rebuild affected
+Maps and their parents with application-selected nonempty labels, then
+regenerate their proofs. Root CIDs alone do not reveal the labels in a Map.
+
 The legacy Map/List facade, string-path resolver, Resolve/Read, Map-proof, client-root,
 artifact, and aggregate materializer Store interfaces are retired. Root V2/V3
 readers and automatic update-view migration are removed. Rebuild experimental

@@ -11,9 +11,9 @@ are transport neutral. Core owns no HTTP routes.
 | --- | --- |
 | `profile` | Exactly `malt.authentication/5` |
 | `root` | Caller-selected complete self-describing V0 Root CID |
-| `steps` | At most 256 explicit application labels, evaluated in order |
+| `steps` | At most 256 nonempty application labels, evaluated in order |
 | `operation` | `resolve`, `binding`, or `range` |
-| `label` | Required only for `binding` |
+| `label` | A nonempty label required only for `binding` |
 | `start`, `end` | Decimal-string element indices; start required for `range`, end optional |
 
 `resolve` permits no primitive input/range fields. `binding` permits only its

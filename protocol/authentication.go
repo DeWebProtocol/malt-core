@@ -21,6 +21,8 @@ const AuthenticationProfile = "malt.authentication/6"
 // AuthenticationPathProfile uses opaque labels and authenticates early traversal absence.
 const AuthenticationPathProfile = "malt.authentication/5"
 
+var errEmptyLabel = errors.New("label must be nonempty")
+
 // AuthenticationRequest uses explicit steps. Every visited Root chooses its
 // own derivation profile; the protocol assigns no path separator or application normalization.
 type AuthenticationRequest struct {
@@ -48,8 +50,8 @@ func (q AuthenticationRequest) Validate() error {
 		return errors.New("too many traversal steps")
 	}
 	for _, step := range q.Steps {
-		if step == nil {
-			return errors.New("label is required")
+		if len(step) == 0 {
+			return errEmptyLabel
 		}
 	}
 	switch q.Operation {
@@ -61,8 +63,8 @@ func (q AuthenticationRequest) Validate() error {
 		if q.Label == nil || q.Start != nil || q.End != nil {
 			return errors.New("binding requires only label")
 		}
-		if *q.Label == nil {
-			return errors.New("label is required")
+		if len(*q.Label) == 0 {
+			return errEmptyLabel
 		}
 		return nil
 	case "range":
@@ -217,8 +219,8 @@ func (c AuthenticationCandidate) Validate() error {
 		}
 	}
 	for _, entry := range c.State.Entries {
-		if entry.Label == nil {
-			return errors.New("label is required")
+		if len(entry.Label) == 0 {
+			return errEmptyLabel
 		}
 		if !entry.Target.Defined() {
 			return errors.New("undefined candidate target")
@@ -236,8 +238,8 @@ func DecodeAuthenticationState(data []byte) (engine.State, error) {
 		return state, err
 	}
 	for _, entry := range state.Entries {
-		if entry.Label == nil {
-			return state, errors.New("label is required")
+		if len(entry.Label) == 0 {
+			return state, errEmptyLabel
 		}
 		if !entry.Target.Defined() {
 			return state, errors.New("undefined state target")

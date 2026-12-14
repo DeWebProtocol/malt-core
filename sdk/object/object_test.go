@@ -180,8 +180,8 @@ func TestMapLabelsPayloadAndDeterminism(t *testing.T) {
 			label := []byte{0xff, 0, '/'}
 			must(t, m.Set(label, one))
 			label[0] = 0
-			must(t, m.Set([]byte{}, two))
-			must(t, n.Set([]byte{}, two))
+			must(t, m.Set([]byte{0}, two))
+			must(t, n.Set([]byte{0}, two))
 			must(t, n.Set([]byte{0xff, 0, '/'}, one))
 			if !commit(t, m).Equals(commit(t, n)) {
 				t.Fatal("Map depends on insertion order or a borrowed label")
@@ -189,10 +189,15 @@ func TestMapLabelsPayloadAndDeterminism(t *testing.T) {
 			if got, ok := m.Get([]byte{0xff, 0, '/'}); !ok || got != one {
 				t.Fatal("binary label was not retained")
 			}
-			if _, ok := m.Get(nil); ok || m.Delete(nil) {
-				t.Fatal("nil label aliased an empty label")
+			for _, empty := range [][]byte{nil, {}} {
+				if err := m.Set(empty, two); err == nil {
+					t.Fatal("Map accepted an empty label")
+				}
+				if _, ok := m.Get(empty); ok || m.Delete(empty) {
+					t.Fatal("empty label matched an entry")
+				}
 			}
-			if !m.Delete([]byte{}) || m.Delete([]byte{}) || m.Len() != 1 {
+			if !m.Delete([]byte{0}) || m.Delete([]byte{0}) || m.Len() != 1 {
 				t.Fatal("Delete or Len")
 			}
 			m.SetPayload(two.Payload())

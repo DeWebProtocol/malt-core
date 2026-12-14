@@ -25,6 +25,9 @@ func Supported(profile ProfileID) bool { return profile == Direct || profile == 
 // interpretation. Direct parses the label's canonical coordinate encoding.
 // SHA256 hashes domain || uvarint(label length) || label, yielding a Map key.
 func Derive(profile ProfileID, label []byte) (coordinate.Coordinate, error) {
+	if len(label) == 0 {
+		return coordinate.Coordinate{}, fmt.Errorf("label must be nonempty")
+	}
 	switch profile {
 	case Direct:
 		return coordinate.Parse(label)

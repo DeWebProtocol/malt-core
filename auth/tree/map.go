@@ -22,7 +22,7 @@ func parseMap(cell commitment.Cell) ([]byte, cid.Cid, error) {
 		return nil, cid.Undef, errors.New("invalid Map leaf")
 	}
 	size, n := binary.Uvarint(cell[1:])
-	if n <= 0 || n > 9 || len(binary.AppendUvarint(nil, size)) != n || size >= uint64(len(cell)-1-n) {
+	if n <= 0 || n > 9 || size == 0 || len(binary.AppendUvarint(nil, size)) != n || size >= uint64(len(cell)-1-n) {
 		return nil, cid.Undef, errors.New("invalid or noncanonical Map label length")
 	}
 	end := 1 + n + int(size)

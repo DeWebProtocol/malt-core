@@ -48,7 +48,7 @@ func TestMapLabelRecoveryPreservesExactBytes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			labels := [][]byte{{}, {0xff, 0, '/', 0x80}, bytes.Repeat([]byte("long-label"), 30)}
+			labels := [][]byte{{0}, {0xff, 0, '/', 0x80}, bytes.Repeat([]byte("long-label"), 30)}
 			state := engine.State{Descriptor: d}
 			for _, label := range labels {
 				state.Entries = append(state.Entries, engine.Entry{Label: label, Target: child})
@@ -85,8 +85,13 @@ func TestMapLabelRecoveryPreservesExactBytes(t *testing.T) {
 			if err := e.ValidateState(t.Context(), root, state, nodes); err != nil {
 				t.Fatal("snapshot exposed mutable authentication cells", err)
 			}
-			if _, err := e.Build(t.Context(), engine.State{Descriptor: d, Entries: []engine.Entry{{Target: child}}}, nodes); err == nil {
-				t.Fatal("missing label treated as authenticated empty label")
+			for _, label := range [][]byte{nil, {}} {
+				if _, err := e.Build(t.Context(), engine.State{Descriptor: d, Entries: []engine.Entry{{Label: label, Target: child}}}, nodes); err == nil {
+					t.Fatal("accepted missing or empty label")
+				}
+				if _, err := e.Prove(t.Context(), root, label, nodes); err == nil {
+					t.Fatal("proved an empty label")
+				}
 			}
 		})
 	}

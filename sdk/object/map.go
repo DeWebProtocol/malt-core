@@ -9,8 +9,7 @@ import (
 )
 
 // Map is an Object using the Map authentication layout. Its byte labels point
-// to other Objects. Labels are opaque, including empty and binary labels;
-// no path splitting is performed.
+// to other Objects. Nonempty labels are opaque and may contain any bytes.
 type Map struct {
 	*Base
 	entries map[string]Object
@@ -41,7 +40,7 @@ func (m *Map) Set(label []byte, target Object) error {
 }
 
 func (m *Map) Get(label []byte) (Object, bool) {
-	if label == nil {
+	if len(label) == 0 {
 		return nil, false
 	}
 	v, ok := m.entries[string(label)]

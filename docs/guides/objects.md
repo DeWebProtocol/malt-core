@@ -55,8 +55,8 @@ fmt.Println(rootCID)
 ```
 
 `Set` copies the label and retains the Object reference. `Get` returns that
-reference. `Delete` removes it. Labels are opaque bytes; empty and binary labels
-are supported, but a nil label is rejected. No path normalization or splitting
+reference. `Delete` removes it. Labels must contain at least one byte.
+Binary labels can include zero bytes and slashes. No path normalization or splitting
 occurs. For a Direct Map configuration, every label must already contain
 exactly 32 key bytes.
 
@@ -101,7 +101,7 @@ There is no required `Arcs()` method.
   `malt:"-"` are ignored, including untagged embedded structs.
 - Tagged fields must implement Object and contain a non-nil pointer.
   `omitempty` permits nil interfaces and typed nil pointers to be omitted.
-- Labels must be explicit and nonempty; use Map for empty or binary labels.
+- Labels must be explicit and nonempty. Use Map for binary labels.
   Duplicate labels, unknown tag options and tagged unexported fields are errors.
 - A Base belongs to one Object. Keep Object pointers rather than copying
   mutable container values or sharing a Base between different vertices.

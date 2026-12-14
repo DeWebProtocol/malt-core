@@ -43,7 +43,12 @@ func TestDirectCanonicalCoordinates(t *testing.T) {
 }
 func TestOpaqueLabelsAndUnsupportedProfiles(t *testing.T) {
 	seen := map[coordinate.Coordinate]bool{}
-	for _, label := range [][]byte{{}, []byte("@payload"), []byte("/a//b/"), []byte("a/b"), {0xff, 0, 47}} {
+	for _, label := range [][]byte{nil, {}} {
+		if _, err := derivation.Derive(derivation.SHA256, label); err == nil {
+			t.Fatal("accepted empty label")
+		}
+	}
+	for _, label := range [][]byte{{0}, []byte("@payload"), []byte("/a//b/"), []byte("a/b"), {0xff, 0, 47}} {
 		got, err := derivation.Derive(derivation.SHA256, label)
 		if err != nil || got.Kind != coordinate.Key || seen[got] {
 			t.Fatal("label normalized or rejected", err)

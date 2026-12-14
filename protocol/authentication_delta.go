@@ -47,8 +47,8 @@ func (d AuthenticationDelta) CoreChanges() ([]engine.Change, error) {
 	}
 	changes := make([]engine.Change, len(d.Changes))
 	for i, c := range d.Changes {
-		if c.Label == nil {
-			return nil, errors.New("label is required")
+		if len(c.Label) == 0 {
+			return nil, errEmptyLabel
 		}
 		if c.Before == nil && c.After == nil {
 			return nil, errors.New("empty authentication change")

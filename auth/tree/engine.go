@@ -108,8 +108,8 @@ func (e *Engine) config(d maltcid.RootDescriptor) (Profile, maltcid.VCProfile, e
 }
 
 func (e *Engine) labelCoordinate(d maltcid.RootDescriptor, label []byte) (coordinate.Coordinate, error) {
-	if label == nil {
-		return coordinate.Coordinate{}, errors.New("label must be present; use an empty slice for an empty label")
+	if len(label) == 0 {
+		return coordinate.Coordinate{}, errors.New("label must be nonempty")
 	}
 	k, err := e.derive(d.DerivationProfile, bytes.Clone(label))
 	if err != nil {

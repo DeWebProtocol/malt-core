@@ -1,8 +1,8 @@
 # Authentication conformance
 
 The current language-neutral corpus is `conformance/authentication-v1.json`,
-with schema `malt.conformance.authentication/1`. Its 34 vectors cover both exact
-built-in VC profiles, opaque and empty labels, original-label Map layout 1
+with schema `malt.conformance.authentication/1`. Its 36 vectors cover both exact
+built-in VC profiles, a single zero byte, rejection of empty labels, original-label Map layout 1
 leaves, tampered label identity, superseded layout Roots, ordinary
 application payload labels, native keys, explicit traversal absence, index ranges
 with holes, empty leaf and internal cells, opaque root payloads, List out-of-range evidence, wrong prefixes and

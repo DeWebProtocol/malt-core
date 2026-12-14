@@ -6,14 +6,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": "YS9i"
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "traversal": {
             "results": []
           },
@@ -27,7 +27,7 @@
               "nodes": [
                 {
                   "cell": "AQNhL2IBVQAA",
-                  "proof": "qZWPWfefbCnkd0cwwA7kv0p4x88eWq3Hj8w9/JZw8rv1Wg+z1HX2BphfIpVEeki2XII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
+                  "proof": "gg/TMc6jPa//tqNsggO8yjuiAHgNOS0PEOsskkz2zEagbTwwy/slWJvOKYL+Z4TwXII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
                 }
               ]
             }
@@ -41,14 +41,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": "QHBheWxvYWQ="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "traversal": {
             "results": []
           },
@@ -62,7 +62,7 @@
               "nodes": [
                 {
                   "cell": "AQhAcGF5bG9hZAFVAAA=",
-                  "proof": "j79UkCy/f2WuqIkHzk0h3TI1Lj4rxk1cpr9XUc5VLOxdwPp8kWfzJOkxM/ZrMAogDniMmQ108TjBemRpnjuoxsqOSEl9Z6JmJTVo6Ny8UXEAAAWG"
+                  "proof": "r367w1Nau7N84XpWwJYJ/Kq7WjMHbky0y+8xPnbHPNqr278Li7MEl6alifl5IVwdDniMmQ108TjBemRpnjuoxsqOSEl9Z6JmJTVo6Ny8UXEAAAWG"
                 }
               ]
             }
@@ -76,14 +76,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": "QHBheWxvYWQ="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "traversal": {
             "results": []
           },
@@ -97,7 +97,7 @@
               "nodes": [
                 {
                   "cell": "AQhAcGF5bG9hZAFVAAA=",
-                  "proof": "j79UkCy/f2WuqIkHzk0h3TI1Lj4rxk1cpr9XUc5VLOxdwPp8kWfzJOkxM/ZrMAogDniMmQ108TjBemRpnjuoxsqOSEl9Z6JmJTVo6Ny8UXEAAAWG"
+                  "proof": "r367w1Nau7N84XpWwJYJ/Kq7WjMHbky0y+8xPnbHPNqr278Li7MEl6alifl5IVwdDniMmQ108TjBemRpnjuoxsqOSEl9Z6JmJTVo6Ny8UXEAAAWG"
                 }
               ]
             }
@@ -111,14 +111,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": "YWJzZW50"
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "traversal": {
             "results": []
           },
@@ -129,7 +129,7 @@
               "format": "malt.binding/1",
               "nodes": [
                 {
-                  "proof": "jWOnGCDUd3hDTldhh3t3gtcLsnzpxB/iw9k7amzGF5BrKruzb6bqWEDgfi62GzChAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMW"
+                  "proof": "k7Ag9Marm04DcKd8EUk5GXfM6q4g2n9bGMqORx7l/yQyIPwhfy7TSKhHjE4QlsHoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMW"
                 }
               ]
             }
@@ -139,88 +139,53 @@
       "valid": true
     },
     {
-      "id": "profile-1.empty-label",
+      "id": "profile-1.zero-byte-label",
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "steps": [],
+          "operation": "binding",
+          "label": "AA=="
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQEAAVUAAA==",
+                  "proof": "o9FSep4gnqcTsTQf/CNBD2wRuqwzZMmxPkdtDgNrpAn9sYLGUFvCYC5TcgLpcM+kOeQnqzYoddwrx3+0/mZ2S9bMGNnbr3OtzlSY4amvh8gAAA9k"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "profile-1.invalid-empty-label",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": ""
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
-          "traversal": {
-            "results": []
-          },
-          "binding": {
-            "present": true,
-            "target": {
-              "/": "bafkqaaa"
-            },
-            "proof": {
-              "format": "malt.binding/1",
-              "nodes": [
-                {
-                  "cell": "AQABVQAA",
-                  "proof": "q9OvZNFQvoI6Y4EIbm8GLlYWHILdD3TTziecSmHptTuL7P98y/+iPMtigwfjEnEYDZmHy/FEyPr3Cy4qSRWlNjDBrwYTjj/GJjFq1ahvnpAAAAC3"
-                }
-              ]
-            }
-          }
-        }
-      },
-      "valid": true
-    },
-    {
-      "id": "profile-1.tampered-original-label",
-      "verification": {
-        "request": {
-          "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
-          "steps": [],
-          "operation": "binding",
-          "label": "YS9i"
-        },
-        "result": {
-          "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
-          "traversal": {
-            "results": []
-          },
-          "binding": {
-            "present": true,
-            "target": {
-              "/": "bafkqaaa"
-            },
-            "proof": {
-              "format": "malt.binding/1",
-              "nodes": [
-                {
-                  "cell": "AQNgL2IBVQAA",
-                  "proof": "qZWPWfefbCnkd0cwwA7kv0p4x88eWq3Hj8w9/JZw8rv1Wg+z1HX2BphfIpVEeki2XII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
-                }
-              ]
-            }
-          }
-        }
-      },
-      "valid": false
-    },
-    {
-      "id": "profile-1.unknown-layout-root",
-      "verification": {
-        "request": {
-          "profile": "malt.authentication/5",
-          "root": "bagbj5qabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
-          "steps": [],
-          "operation": "binding",
-          "label": "YS9i"
-        },
-        "result": {
-          "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "traversal": {
             "results": []
           },
@@ -234,7 +199,77 @@
               "nodes": [
                 {
                   "cell": "AQNhL2IBVQAA",
-                  "proof": "qZWPWfefbCnkd0cwwA7kv0p4x88eWq3Hj8w9/JZw8rv1Wg+z1HX2BphfIpVEeki2XII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
+                  "proof": "gg/TMc6jPa//tqNsggO8yjuiAHgNOS0PEOsskkz2zEagbTwwy/slWJvOKYL+Z4TwXII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "profile-1.tampered-original-label",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "steps": [],
+          "operation": "binding",
+          "label": "YS9i"
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQNgL2IBVQAA",
+                  "proof": "gg/TMc6jPa//tqNsggO8yjuiAHgNOS0PEOsskkz2zEagbTwwy/slWJvOKYL+Z4TwXII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "profile-1.unknown-layout-root",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbj5qabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "steps": [],
+          "operation": "binding",
+          "label": "YS9i"
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQNhL2IBVQAA",
+                  "proof": "gg/TMc6jPa//tqNsggO8yjuiAHgNOS0PEOsskkz2zEagbTwwy/slWJvOKYL+Z4TwXII7YTbh9yFA5gfoYxy2zshLryP0au2WtxeA/B8dMZwAAASk"
                 }
               ]
             }
@@ -248,7 +283,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [
             "bWlzc2luZw==",
             "c3VmZml4"
@@ -268,7 +303,7 @@
                   "format": "malt.binding/1",
                   "nodes": [
                     {
-                      "proof": "uOoEZMndpVN0vummnUoV7a9i88Dmg0NlF7iqq8PcblJ5GpHQyDFTKdYVt52SiQf+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5B"
+                      "proof": "lLR3Waycw1XINBJUG/MKrw+n4KcU196iLqU3bpu9EXn0HMZl0FuX+ZyH6+4FlGUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5B"
                     }
                   ]
                 }
@@ -284,7 +319,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [
             "YS9i",
             "c3VmZml4"
@@ -304,7 +339,7 @@
                   "format": "malt.binding/1",
                   "nodes": [
                     {
-                      "proof": "uOoEZMndpVN0vummnUoV7a9i88Dmg0NlF7iqq8PcblJ5GpHQyDFTKdYVt52SiQf+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5B"
+                      "proof": "lLR3Waycw1XINBJUG/MKrw+n4KcU196iLqU3bpu9EXn0HMZl0FuX+ZyH6+4FlGUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5B"
                     }
                   ]
                 }
@@ -320,14 +355,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagayfqabaazacmfu5jk4j2u6pqeko3ciyd6tz2fdxpshislxc4d6nfd75ij5wzzyyi44jtdnhbw4mbno7ee2p2hu4ssa",
+          "root": "bagayfqabaazacmfairlis3ipi3pw44ebtipwnn7frsjbppl5ic7nrdd7eybmwqfu47jw2qq25xwcmnpg3q5kxwb6bzca",
           "steps": [],
           "operation": "binding",
           "label": "Sk/iBMRYgSlxy0CLyo8rUwIrlmtsd6fOtvSLtE5kmgw="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagayfqabaazacmfu5jk4j2u6pqeko3ciyd6tz2fdxpshislxc4d6nfd75ij5wzzyyi44jtdnhbw4mbno7ee2p2hu4ssa",
+          "resolved": "bagayfqabaazacmfairlis3ipi3pw44ebtipwnn7frsjbppl5ic7nrdd7eybmwqfu47jw2qq25xwcmnpg3q5kxwb6bzca",
           "traversal": {
             "results": []
           },
@@ -341,7 +376,7 @@
               "nodes": [
                 {
                   "cell": "ASBKT+IExFiBKXHLQIvKjytTAiuWa2x3p8629Iu0TmSaDAFVAAA=",
-                  "proof": "plT2uVtGbB84Q3ruD6f2Go83D6LjJB9rVT8l5iMACYsB9y0df0cAZY+41yqYQu2yTELQ4wVeb8O6LYb3vC/UG2+sj9rXsuyAyOz6TZJS5LkAAASk"
+                  "proof": "gUHHda2wnKIzNAHNMQggc1AMhMJMr3v7Abmird1uoAwdU3bRYl6N5hRieClbOU7wTELQ4wVeb8O6LYb3vC/UG2+sj9rXsuyAyOz6TZJS5LkAAASk"
                 }
               ]
             }
@@ -449,7 +484,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaazacmefnruwkru6ugj5x2qrdxboi7xyossidyvvn7n7fyfcleo3rq3gkwurkny6wx2ebidnzvd2fklo2e3q",
+          "root": "bagbifqabaazacmetmb2gy4kf6jo2mym4iciixqtstkgy7bf3id4xfaj47fwimtgecoapotskrrlsetqvekitlh4eanra",
           "steps": [],
           "operation": "binding",
           "label": "//////////8="
@@ -671,14 +706,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": "YS9i"
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "traversal": {
             "results": []
           },
@@ -692,7 +727,7 @@
               "nodes": [
                 {
                   "cell": "AQNhL2IBVQAA",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYJDLqzvkwrc1FfccWzmEYKBn3m6R/N9r+/+xIGI4kgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC3qHD9VyvQhtyZzcBN00G6wVY3SEmKXaBxuB4FDuIgdYReovTkwSEGTG1ZvRFuSmgjhvwz28LuhztF1zIN2uiIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4aMux7hmeteaZRLq9ZDjlzML5DJbSuWWgiaezRTuk2EEPxCVwNbFBAEweUS9PG07v/XURM4uDOPnQ8HKELAGYzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmT3CFtd0UiyXZWI8XsGN8f6nFaejgD5ni3vEjf8RU0/OmKWssRjq3zgxfkhI5svH7M6tuqt8kn3SAr6fsgntVt2FtOJ5RZDX3cZ1LRY3mZTSH9lrmN82UQmhy7K3nAO1kZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWR30VBdBIFiJuKbIKQrf9YinIFFPeQ3uT+VhwG9pD2U3EVSf8C363WkbcGWVTrrBHmrE181xnj1EUTR1WtAUkzPcqYVtxZ9KYc5k/SOfHZ+ZaFU5cjsRKa1/YKgaadtoSYkeJ+rIIrKlMeHNbtY0qL6gmZPKAJwwzz+ftuM6hQIAAABK"
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwVjoskm1I+rvmSQ3p7IILi4zMFPJwYJG0KuXcDoVKUa9d/tV4UNqikuhs1uguNjQqD0CZtlff5pJynRgWaQ8lHBa++RHpzbD0TPFxgVEOXF33AmxduE3KuSaVqLh6OXoIKpPBTlLvsT+gps+cgtE5xggM2p1Mgh3vLiqxCDZ9VWIlU0BjlLf4FUG05f9bwfqSgHt71En5o73sI/kn3Ea9bCaqxjDT29aw1tKN8CpV6OfCab2SsQkNf++RBcBH6wabAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASzWSXfIcDkvRosqAsDo8wq1E45yRGCNgdZm2GZZlECcuwAHMAIH7Ba3x8NiY821Q4uPZoF/RFznX216oQXcpXW2SnxtZ/xfa/tIudddIdTZZBlnKXUP0Jxzf5a22FACcUq+7gAkqMmjVQEy53Xitt/SzhFYPqqpfwbgEC9hdEoVioAQKlo/nf21s8ykObfwUPZkELzlkbQQq/ugiMmcygEP7hG3HWr+YLFIFJiV09nT5mhUFuvDOYNysG/3CQemg4y28qNSYcQ1IkJgr29ryETzUV8NxSSOphDaqVa7fTwkAAABK"
                 }
               ]
             }
@@ -706,14 +741,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": "QHBheWxvYWQ="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "traversal": {
             "results": []
           },
@@ -727,7 +762,7 @@
               "nodes": [
                 {
                   "cell": "AQhAcGF5bG9hZAFVAAA=",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWrPmZbA9ZXnOBI635q05B/671RhKP+Bb0og7obHyYFEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFpG/okDthueO23G9c9VP6hLymJOO87hE/nu/ZzbeblbA0N7ZxZHEhE2KrcFalqTNpZv3ws1SKO2mFQshXaCLIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF9xraRQys0P/13H+hwxAPRIvS7H3ccGogykHrnrOFzPS2tY5k/E76/Nx2ZYAcGafJSMFrQQ6IuBUjmDl2/0DN4zWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmT0fdMkHzL0qIoaMcFs1++LDZeRUc17MBqkUtoeEsRphPCyR0Be/1rqOQUEkXRKDQi8Wcb1U46qI0Sjxnt5VvvKUm0CM5Ge68dhCzIvSE5vsCMCQ5Ve66BhRKTKwoh33D/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASJxArXA3bPfOXH20iRFhzwlfQ5BVKD6/RvXKJhGDm5kw7jjhpyUD90YSfnViXMr17LQ6npQzhUdX2lJCiMx1djGC7ujAeJolB6GYskLQDF/e7r7vPUaiYzIov1jA/QWKYVNpAXJmclxp5oXmXVgt1J9o3MPEHKEVxmAg5KolZQQAAABY"
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwSsqMhwtA0NCkOJKo7X85ITSRks49nSQn/cqQPOVB78xndA7vNn/E6IJlvWUyJFAVERRBDQiNtVOpzIn8II2UI2cSfkEoqqa7XUYV+ntrretYgd0N+1nfTOLqdNVjShUtIwcEt78DB4U1PgpXrKwKbMMxXiSdC4gt4ZxMDRe4xdUPV1ZJkq+0vwut0JJBs5EUgkAv85scBXFn87Mfh/rfyTKfpnWO2GUuUOhs+JPt00bpLXEoN5cWWmc6PuWOVRGZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXe8bhkt2qFOSEjxXcbGsP5mx5xrXBJ9PNl9Wgj4nYnQIM+nAJEPiM0Yg/eHaKWzD3Z0EGsMfEN+Puw5RiNldkDUtynm7yl+HjzuaiKqPbW/Dh2T+wypkq0CIfXsTrc5Ob70Qc8FfmqEmZxcV5uucu4d2C2dGosXQH3FFWbsWgAshsPlu2NIcQKmqggjJowDLiIvfeAnxQNq+3aq2Lvy/IXFCh9egjuzLq38/XA0cM7EwnpyVJi/YdbcYqhhbPbCCRzd+Fr70O/Ck91y6roGVV1iMJpVBUNuy/1lCJsK7jgkAAABY"
                 }
               ]
             }
@@ -741,14 +776,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": "QHBheWxvYWQ="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "traversal": {
             "results": []
           },
@@ -762,7 +797,7 @@
               "nodes": [
                 {
                   "cell": "AQhAcGF5bG9hZAFVAAA=",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWrPmZbA9ZXnOBI635q05B/671RhKP+Bb0og7obHyYFEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFpG/okDthueO23G9c9VP6hLymJOO87hE/nu/ZzbeblbA0N7ZxZHEhE2KrcFalqTNpZv3ws1SKO2mFQshXaCLIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF9xraRQys0P/13H+hwxAPRIvS7H3ccGogykHrnrOFzPS2tY5k/E76/Nx2ZYAcGafJSMFrQQ6IuBUjmDl2/0DN4zWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmT0fdMkHzL0qIoaMcFs1++LDZeRUc17MBqkUtoeEsRphPCyR0Be/1rqOQUEkXRKDQi8Wcb1U46qI0Sjxnt5VvvKUm0CM5Ge68dhCzIvSE5vsCMCQ5Ve66BhRKTKwoh33D/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASJxArXA3bPfOXH20iRFhzwlfQ5BVKD6/RvXKJhGDm5kw7jjhpyUD90YSfnViXMr17LQ6npQzhUdX2lJCiMx1djGC7ujAeJolB6GYskLQDF/e7r7vPUaiYzIov1jA/QWKYVNpAXJmclxp5oXmXVgt1J9o3MPEHKEVxmAg5KolZQQAAABY"
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwSsqMhwtA0NCkOJKo7X85ITSRks49nSQn/cqQPOVB78xndA7vNn/E6IJlvWUyJFAVERRBDQiNtVOpzIn8II2UI2cSfkEoqqa7XUYV+ntrretYgd0N+1nfTOLqdNVjShUtIwcEt78DB4U1PgpXrKwKbMMxXiSdC4gt4ZxMDRe4xdUPV1ZJkq+0vwut0JJBs5EUgkAv85scBXFn87Mfh/rfyTKfpnWO2GUuUOhs+JPt00bpLXEoN5cWWmc6PuWOVRGZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXe8bhkt2qFOSEjxXcbGsP5mx5xrXBJ9PNl9Wgj4nYnQIM+nAJEPiM0Yg/eHaKWzD3Z0EGsMfEN+Puw5RiNldkDUtynm7yl+HjzuaiKqPbW/Dh2T+wypkq0CIfXsTrc5Ob70Qc8FfmqEmZxcV5uucu4d2C2dGosXQH3FFWbsWgAshsPlu2NIcQKmqggjJowDLiIvfeAnxQNq+3aq2Lvy/IXFCh9egjuzLq38/XA0cM7EwnpyVJi/YdbcYqhhbPbCCRzd+Fr70O/Ck91y6roGVV1iMJpVBUNuy/1lCJsK7jgkAAABY"
                 }
               ]
             }
@@ -776,14 +811,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": "YWJzZW50"
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "traversal": {
             "results": []
           },
@@ -794,7 +829,7 @@
               "format": "malt.binding/1",
               "nodes": [
                 {
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAb+t2W7Cm+ts0N0Ymbxr692WZ5AZ66IY0pkYAUlWdozIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBt+WjstQonHQ9oQdkYtY86jBVzq3jkpeulyPk6j9gaMoJvRE5Cyx18sABPa/EZfj1DIonL//UBWXy7vEBtFXQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADtjbqfyyQ5ngYDI6EIkZkdTN3bpchx77Fd9gQAHCTK2L1VGnt5frHqkRlBv6YSDfGHHz6OlNCwthXUjQL/IGjszWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmTzG3+PnfKNWiGay0H30Ujf9ao5IovgF9KhxQtodNqq9/b7rt0Bk1XQ1jMNKFhRYGIjAy2tKN9RhR/mczBRfYFfJzIAvLSEYivWAyX5Cb6stSuxD5q6ryClHBK4dQWsCDLwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALAmf6Mv/uM7m/R7wCoztjTH/QNtlSeDhv+KfgyO5kgs5JBaxYAZLx3wEOckkTl8xoq5511MYg2smtf/+RWdcSQvGD3oTzTc3ZZir3ZpeHmjyTpQXgISufc1UgnrGXPymCpDhsMXWEDynkk7PPkVi3S4rdIiFlzTE+KB0tIOxIhoAAAAx"
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwPU1VBZqEJdG3Y0uEQdXVqGettPSyiNGrRjWVo/R90PpNEb1M+YItdG/kxwOcHtS5JU7hGIU8THuAVJDSw0Tk4xJtBc3KbGsGTRXhozdur+SPYmDj6IWNPBGsdnJZg2ofFiNef61cs6hYjjpoF98a2IF20Gp/3bOlJnGSw2IhRdsgkMvSGEfNSEBlhriMOiwG8aYb79PeOE3XtWZ00Q9mMjhwYH9hS0PqfLct2SB2wfEdkjzT2XMWNa8gqgsZeBUpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARHxVAQS9/q42OJMJAGskhod5eO8aQYtTle5VniwGXlYkUCEsoHjK6V7A+w2VfvRC7osTIP7nodFbQeGp/XKzXRgPCfFhluXZrY2yEjUTAf+9pYT6n2DDO87THE8/JrT0awHUikhq99MVuisEN3q+gnsuI05Cf02dkeNccFG/VQESuPzQN7P00+5D95thweOgdFfN4MfieQrnytlsLrg4W23tFGfv0oyKcCExIDCAZw85952GG2Dr6lrpdmTOPgsZ3Fp/ZH41a45/yV1LMfNrMUcLfAdMBnlDrEvdBzFNMhgAAAAx"
                 }
               ]
             }
@@ -804,88 +839,53 @@
       "valid": true
     },
     {
-      "id": "profile-2.empty-label",
+      "id": "profile-2.zero-byte-label",
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "steps": [],
+          "operation": "binding",
+          "label": "AA=="
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQEAAVUAAA==",
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwCl3fHQr4gB3oWayoYGkMKyvIV5D7XNrEhIsyACr79pglI+U/GY/C3ou2c3+V8Ov9pVoNvL+3lU5hLQ8KIrFZhzmZvAl6ktKHQFcjr7inG9l2+KirvfKkCLDebaMjHX3aUDTJYk8k2suK/5i7IU/7emvohO/sHoZRZ6f9/RJoI3YusVVC9f+Ye/KTwzr+Vrbrn9nuGmCYD0RIKBxPWL8VQ3PBsdW+mG9/+Th8gRChKOEI/PsJu/7Bbw8Gp+/HewUGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZ+YpZ9ghywc7FHsGPz5ocC+xyIeWvgoX6wPpcAdt5Q8GTh06lG2wOMRjWkbLz56pWP3EEuK31w1wq0U7EcErTXEFRBV4POHoPiXwSvGvZwM9cdPw+cnjUdXOL4RxlQOhI7nC+ybYUP+SX83YU+ebmj+mdY+3lyiddgrtar3ryw9hXpTLmf82iF2Q0a1yTel1JDrFh7vdTHKmRGYjWFGgBCqZ0eClcMVdR2FjW236OHZkDd2HgAexw5D7Dq2vPtUh0cuPDDNmbW+Mye7Jw3biqLOVcB3ldx5IA+Fq403/tRgAAAD2"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "id": "profile-2.invalid-empty-label",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": ""
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
-          "traversal": {
-            "results": []
-          },
-          "binding": {
-            "present": true,
-            "target": {
-              "/": "bafkqaaa"
-            },
-            "proof": {
-              "format": "malt.binding/1",
-              "nodes": [
-                {
-                  "cell": "AQABVQAA",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYn0mhF1uz4KAHJcOF07AvqbpXH3WKOhiFi6rC8If85UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMjSypsgxNjrTmXrF3c/E6JdakqNxSS+LdXOmrvmnEvDATOVQdQ8RvHaD6WjrFYCEJSkbF1Bb3//0BkIsXTH3oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEcpcSjFb2LXI1+unp1vIV/CxUWnUQG9zNc51/KmAL6XKeywCaSHiEHdbtzz3qbwCdhz5Bro1O4QLF2DpNt1FIIzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmTxzoJhoyCgB726rdOYLuMqgLbMXuxtaL+MzDuwMHkCWKZbpYuhtfuxuo/JYLvl8fvtCA49aSKmsUqYdXhp8VmIQf8a0L/tJNDfxbPXLfFQEBIB95YprFo+LqYz8l3K+BkgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHQBOfykAmiuotf4sMnSIZtB0AIiOk36PVIw2btLFM5Q5g14rxRMvi6bhnhoCZxMYlcxNSUQBgsXR+KCsjciOrlRUtuJyd8pm+feJqZpvryOIVy0Yr21Ngggv+CIr8CzDSHUxeehVkb8LdKdrzskEBlZzVH/steaSHn+qNb553gwAAAAL"
-                }
-              ]
-            }
-          }
-        }
-      },
-      "valid": true
-    },
-    {
-      "id": "profile-2.tampered-original-label",
-      "verification": {
-        "request": {
-          "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
-          "steps": [],
-          "operation": "binding",
-          "label": "YS9i"
-        },
-        "result": {
-          "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
-          "traversal": {
-            "results": []
-          },
-          "binding": {
-            "present": true,
-            "target": {
-              "/": "bafkqaaa"
-            },
-            "proof": {
-              "format": "malt.binding/1",
-              "nodes": [
-                {
-                  "cell": "AQNgL2IBVQAA",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYJDLqzvkwrc1FfccWzmEYKBn3m6R/N9r+/+xIGI4kgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC3qHD9VyvQhtyZzcBN00G6wVY3SEmKXaBxuB4FDuIgdYReovTkwSEGTG1ZvRFuSmgjhvwz28LuhztF1zIN2uiIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4aMux7hmeteaZRLq9ZDjlzML5DJbSuWWgiaezRTuk2EEPxCVwNbFBAEweUS9PG07v/XURM4uDOPnQ8HKELAGYzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmT3CFtd0UiyXZWI8XsGN8f6nFaejgD5ni3vEjf8RU0/OmKWssRjq3zgxfkhI5svH7M6tuqt8kn3SAr6fsgntVt2FtOJ5RZDX3cZ1LRY3mZTSH9lrmN82UQmhy7K3nAO1kZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWR30VBdBIFiJuKbIKQrf9YinIFFPeQ3uT+VhwG9pD2U3EVSf8C363WkbcGWVTrrBHmrE181xnj1EUTR1WtAUkzPcqYVtxZ9KYc5k/SOfHZ+ZaFU5cjsRKa1/YKgaadtoSYkeJ+rIIrKlMeHNbtY0qL6gmZPKAJwwzz+ftuM6hQIAAABK"
-                }
-              ]
-            }
-          }
-        }
-      },
-      "valid": false
-    },
-    {
-      "id": "profile-2.unknown-layout-root",
-      "verification": {
-        "request": {
-          "profile": "malt.authentication/5",
-          "root": "bagbj5qabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
-          "steps": [],
-          "operation": "binding",
-          "label": "YS9i"
-        },
-        "result": {
-          "profile": "malt.authentication/5",
-          "resolved": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "traversal": {
             "results": []
           },
@@ -899,7 +899,77 @@
               "nodes": [
                 {
                   "cell": "AQNhL2IBVQAA",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYJDLqzvkwrc1FfccWzmEYKBn3m6R/N9r+/+xIGI4kgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC3qHD9VyvQhtyZzcBN00G6wVY3SEmKXaBxuB4FDuIgdYReovTkwSEGTG1ZvRFuSmgjhvwz28LuhztF1zIN2uiIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4aMux7hmeteaZRLq9ZDjlzML5DJbSuWWgiaezRTuk2EEPxCVwNbFBAEweUS9PG07v/XURM4uDOPnQ8HKELAGYzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmT3CFtd0UiyXZWI8XsGN8f6nFaejgD5ni3vEjf8RU0/OmKWssRjq3zgxfkhI5svH7M6tuqt8kn3SAr6fsgntVt2FtOJ5RZDX3cZ1LRY3mZTSH9lrmN82UQmhy7K3nAO1kZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWR30VBdBIFiJuKbIKQrf9YinIFFPeQ3uT+VhwG9pD2U3EVSf8C363WkbcGWVTrrBHmrE181xnj1EUTR1WtAUkzPcqYVtxZ9KYc5k/SOfHZ+ZaFU5cjsRKa1/YKgaadtoSYkeJ+rIIrKlMeHNbtY0qL6gmZPKAJwwzz+ftuM6hQIAAABK"
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwVjoskm1I+rvmSQ3p7IILi4zMFPJwYJG0KuXcDoVKUa9d/tV4UNqikuhs1uguNjQqD0CZtlff5pJynRgWaQ8lHBa++RHpzbD0TPFxgVEOXF33AmxduE3KuSaVqLh6OXoIKpPBTlLvsT+gps+cgtE5xggM2p1Mgh3vLiqxCDZ9VWIlU0BjlLf4FUG05f9bwfqSgHt71En5o73sI/kn3Ea9bCaqxjDT29aw1tKN8CpV6OfCab2SsQkNf++RBcBH6wabAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASzWSXfIcDkvRosqAsDo8wq1E45yRGCNgdZm2GZZlECcuwAHMAIH7Ba3x8NiY821Q4uPZoF/RFznX216oQXcpXW2SnxtZ/xfa/tIudddIdTZZBlnKXUP0Jxzf5a22FACcUq+7gAkqMmjVQEy53Xitt/SzhFYPqqpfwbgEC9hdEoVioAQKlo/nf21s8ykObfwUPZkELzlkbQQq/ugiMmcygEP7hG3HWr+YLFIFJiV09nT5mhUFuvDOYNysG/3CQemg4y28qNSYcQ1IkJgr29ryETzUV8NxSSOphDaqVa7fTwkAAABK"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "profile-2.tampered-original-label",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "steps": [],
+          "operation": "binding",
+          "label": "YS9i"
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQNgL2IBVQAA",
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwVjoskm1I+rvmSQ3p7IILi4zMFPJwYJG0KuXcDoVKUa9d/tV4UNqikuhs1uguNjQqD0CZtlff5pJynRgWaQ8lHBa++RHpzbD0TPFxgVEOXF33AmxduE3KuSaVqLh6OXoIKpPBTlLvsT+gps+cgtE5xggM2p1Mgh3vLiqxCDZ9VWIlU0BjlLf4FUG05f9bwfqSgHt71En5o73sI/kn3Ea9bCaqxjDT29aw1tKN8CpV6OfCab2SsQkNf++RBcBH6wabAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASzWSXfIcDkvRosqAsDo8wq1E45yRGCNgdZm2GZZlECcuwAHMAIH7Ba3x8NiY821Q4uPZoF/RFznX216oQXcpXW2SnxtZ/xfa/tIudddIdTZZBlnKXUP0Jxzf5a22FACcUq+7gAkqMmjVQEy53Xitt/SzhFYPqqpfwbgEC9hdEoVioAQKlo/nf21s8ykObfwUPZkELzlkbQQq/ugiMmcygEP7hG3HWr+YLFIFJiV09nT5mhUFuvDOYNysG/3CQemg4y28qNSYcQ1IkJgr29ryETzUV8NxSSOphDaqVa7fTwkAAABK"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "valid": false
+    },
+    {
+      "id": "profile-2.unknown-layout-root",
+      "verification": {
+        "request": {
+          "profile": "malt.authentication/5",
+          "root": "bagbj5qabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "steps": [],
+          "operation": "binding",
+          "label": "YS9i"
+        },
+        "result": {
+          "profile": "malt.authentication/5",
+          "resolved": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
+          "traversal": {
+            "results": []
+          },
+          "binding": {
+            "present": true,
+            "target": {
+              "/": "bafkqaaa"
+            },
+            "proof": {
+              "format": "malt.binding/1",
+              "nodes": [
+                {
+                  "cell": "AQNhL2IBVQAA",
+                  "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwVjoskm1I+rvmSQ3p7IILi4zMFPJwYJG0KuXcDoVKUa9d/tV4UNqikuhs1uguNjQqD0CZtlff5pJynRgWaQ8lHBa++RHpzbD0TPFxgVEOXF33AmxduE3KuSaVqLh6OXoIKpPBTlLvsT+gps+cgtE5xggM2p1Mgh3vLiqxCDZ9VWIlU0BjlLf4FUG05f9bwfqSgHt71En5o73sI/kn3Ea9bCaqxjDT29aw1tKN8CpV6OfCab2SsQkNf++RBcBH6wabAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASzWSXfIcDkvRosqAsDo8wq1E45yRGCNgdZm2GZZlECcuwAHMAIH7Ba3x8NiY821Q4uPZoF/RFznX216oQXcpXW2SnxtZ/xfa/tIudddIdTZZBlnKXUP0Jxzf5a22FACcUq+7gAkqMmjVQEy53Xitt/SzhFYPqqpfwbgEC9hdEoVioAQKlo/nf21s8ykObfwUPZkELzlkbQQq/ugiMmcygEP7hG3HWr+YLFIFJiV09nT5mhUFuvDOYNysG/3CQemg4y28qNSYcQ1IkJgr29ryETzUV8NxSSOphDaqVa7fTwkAAABK"
                 }
               ]
             }
@@ -913,7 +983,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [
             "bWlzc2luZw==",
             "c3VmZml4"
@@ -933,7 +1003,7 @@
                   "format": "malt.binding/1",
                   "nodes": [
                     {
-                      "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY0MFbbiZzWAzFpb7KjfiiJb2AfpqSaEWVCWsNMEKnfoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGVMqFtm28b9UDQLcZp++4wO9jN0gYhWpNTr8tzdg3u8MXTE0WCNZPniE0MYgvzAnYWfg/qP/vhatlO+TAeUiD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQB5Mje8Tjmk5iigygP94a41IiYyJTnI50QuiYVoPqrKg8BcBWBIrDkzSdNEtBoSsTzppnJLNk4jeffesvRgZQzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmTwSkizabAvUezQqu5oAY48YdhuSNS8dtWHrep93pz5RsNO/zIV9bHJVTurPvtXqDfj4tPvAcPzEdxCv6xxp4eGRWclrQjC5eTLXqQ1UweirF+UECviq8ccAteIGuO/b2HQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATLCCQnniiZ/OUJBvbzKXyrCuh3Rf3zBfd7/vInt5xZVGVCE4/K0qX4t+2kaysNSOwbApbbgh8i9w8N9ZiupcWAOFB46rjup+rzPZGrAM49aMTpHLq99IECRAAc0CQKUldR+CuExUVlevHNdnIavBE4dhZWdixjufdg2Hq85IFBMAAADk"
+                      "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwB80PcCC+3TRhqHPPIebe/qhmvPAOhGH0UpvM3XJjtuI230vYS1mPbXmuT9I0iAsdo8PS//21B29FSkTaVmj/tiebOOc1qqjLMATHEiHFY8Hy1yFJVcUXApsX7OOdYxovZzabiIDHZQOPLizSOoQihHKKD8wa0IxJWuudSZSNYJJMjMj2NGSROFymIM/zMBSMEfEFCd7WtL51tD3w1PRvZWrvisf1M0ZDWUS7qHuQdGC+TQCgy+YKnEC7olL8QEehAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQWzOUVFkPfIXG1nQRh4DPh2rT3aMCfsb6I/gbqixE9tPylGqerOQcmAd427KMuLLo1qhCQ5eohI/eayKENfj1mCkyG4WKj/K7/l9FGzKk1nQohDeCgC7MDoQ9e+xHlgBFgSKhV7p3quhOw3zAMRqDqcYOKis3l4WxIt4tZpcevMALMJghDT0GEjui3SAi3LfSUnlXP42fgyHOR1Gs0DWUT+/fZ7VevE/BB7ZbwTf1i5aCJuoPrTP27ewZu7O1qdzBl/EFVvMwe7zA/bRMVZwWNHJJD2lhTWatswmicy4YRUAAADk"
                     }
                   ]
                 }
@@ -949,7 +1019,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [
             "YS9i",
             "c3VmZml4"
@@ -969,7 +1039,7 @@
                   "format": "malt.binding/1",
                   "nodes": [
                     {
-                      "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY0MFbbiZzWAzFpb7KjfiiJb2AfpqSaEWVCWsNMEKnfoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGVMqFtm28b9UDQLcZp++4wO9jN0gYhWpNTr8tzdg3u8MXTE0WCNZPniE0MYgvzAnYWfg/qP/vhatlO+TAeUiD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQB5Mje8Tjmk5iigygP94a41IiYyJTnI50QuiYVoPqrKg8BcBWBIrDkzSdNEtBoSsTzppnJLNk4jeffesvRgZQzWmP2qIKebIngWMpJ1aWigqKsxJ/1yZbF7snH/iPmTwSkizabAvUezQqu5oAY48YdhuSNS8dtWHrep93pz5RsNO/zIV9bHJVTurPvtXqDfj4tPvAcPzEdxCv6xxp4eGRWclrQjC5eTLXqQ1UweirF+UECviq8ccAteIGuO/b2HQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATLCCQnniiZ/OUJBvbzKXyrCuh3Rf3zBfd7/vInt5xZVGVCE4/K0qX4t+2kaysNSOwbApbbgh8i9w8N9ZiupcWAOFB46rjup+rzPZGrAM49aMTpHLq99IECRAAc0CQKUldR+CuExUVlevHNdnIavBE4dhZWdixjufdg2Hq85IFBMAAADk"
+                      "proof": "AAAACAxr9UYCYEEmFpZecZY8F/LFkGRoTa3gjx6D4t122ZDwB80PcCC+3TRhqHPPIebe/qhmvPAOhGH0UpvM3XJjtuI230vYS1mPbXmuT9I0iAsdo8PS//21B29FSkTaVmj/tiebOOc1qqjLMATHEiHFY8Hy1yFJVcUXApsX7OOdYxovZzabiIDHZQOPLizSOoQihHKKD8wa0IxJWuudSZSNYJJMjMj2NGSROFymIM/zMBSMEfEFCd7WtL51tD3w1PRvZWrvisf1M0ZDWUS7qHuQdGC+TQCgy+YKnEC7olL8QEehAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBc/wff7+/XvWa0WbjQigsUuJBBzaciJvuWBbPkw6fTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQWzOUVFkPfIXG1nQRh4DPh2rT3aMCfsb6I/gbqixE9tPylGqerOQcmAd427KMuLLo1qhCQ5eohI/eayKENfj1mCkyG4WKj/K7/l9FGzKk1nQohDeCgC7MDoQ9e+xHlgBFgSKhV7p3quhOw3zAMRqDqcYOKis3l4WxIt4tZpcevMALMJghDT0GEjui3SAi3LfSUnlXP42fgyHOR1Gs0DWUT+/fZ7VevE/BB7ZbwTf1i5aCJuoPrTP27ewZu7O1qdzBl/EFVvMwe7zA/bRMVZwWNHJJD2lhTWatswmicy4YRUAAADk"
                     }
                   ]
                 }
@@ -985,14 +1055,14 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagayfqabaaraeidsxxhi4yxomri7loc4jr3x5bznngkpa34qpkucpdkrpt74zz53gu",
+          "root": "bagayfqabaaraeibftc3nljpeersnjsljpigzsleekzfpjyohwwnpjuuepnbam7nhpy",
           "steps": [],
           "operation": "binding",
           "label": "Sk/iBMRYgSlxy0CLyo8rUwIrlmtsd6fOtvSLtE5kmgw="
         },
         "result": {
           "profile": "malt.authentication/5",
-          "resolved": "bagayfqabaaraeidsxxhi4yxomri7loc4jr3x5bznngkpa34qpkucpdkrpt74zz53gu",
+          "resolved": "bagayfqabaaraeibftc3nljpeersnjsljpigzsleekzfpjyohwwnpjuuepnbam7nhpy",
           "traversal": {
             "results": []
           },
@@ -1006,7 +1076,7 @@
               "nodes": [
                 {
                   "cell": "ASBKT+IExFiBKXHLQIvKjytTAiuWa2x3p8629Iu0TmSaDAFVAAA=",
-                  "proof": "AAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcCkGw/IDzCN2+pExmBj1vo1ibSWQazRAT4TVZyM2KZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGSS0JeUO5iJmjqIw5SMW3lAA/7Pz+qGuUFqDfwGAiRpUT1f3m75qCwk3Rx0mUU+KyJr/gng9oNQkwpbSnMvQG0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+89Sb3UOnpq4UiAIiMyVtoHFrKeWbD7HyK7kcz2Y8gMSTIqEgCWFq7BEhX5Rv8sIq6xF42xiB27DKoTTvorb8wzJljQsMgwwCyqcnaR54+2F3lXzxNtfy0yDrK/4cP3hlrOCByR8+hL/5wQmpBIcBMc2sp1MRpr/S2VWmG97b4Zv0aadkQx36hfemt6ZoEuDcDUeXuvi5lbT33JhQAqfVsBDCrbPL/4exo1x1/WGwNGNQXds7M3v5VRa8dRmcOJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbcDASUL+Oft92otvFJ1H14u9KFvqEr1tgW7iaCliUkQFbK0bII5VcJjQNCqCNcWIgXW2oLEpV7u0w1ruyprtFlvkUW/w1syI9YpUvHRuxCY1mi0XvxCF9f1/vrlfQGXZuyaSVWltytrOd06CweuyUXE/igvx1A6qC5HaZn0SAxEAAABK"
+                  "proof": "AAAACA/BZnQrbmBMqyl8wiYbL/Bw72wP+QcUl202QG1/wDtbFUdYzcJqV5qd/gJYOtOXldkhD4DXX18W+378+8KofZVR1LgpoY8QzEbJqSXRT+gupeLitwkTI5PIW8jc64I4zWx4gdOUhmzSgiOPSH2qCVeSL1rWNbzAEmfH37UUXR8gTzCLk8colh8R5xTnlXGjzURtwLBK6bPgFkvJ60T8sFgPDCLTZWFhaS7F1uwXdWz8t9RaMfVE6AjegeZZFTb6ZxkMyv42EKWaaBSOXirqsooX6gzPx5JLIWO7w+GUJX2LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABRNc0X5RfzWFu3U3U2YsupaazziT6FtFyY3uvW7+rmbQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPoYKFBXxJPjkzbwJgU6mF9f+8XWVeqOeS64fai5yaqABYREk4t13RQfdzFsMbVV3uBzpcU/ysr5d7GiESRpjB0qWukerNK3vY/6a4z4ussRjfq+KXhkZwxchu3Nz4Q0NUDnJsX2TyFeNAkIUD/3LVD1wGiqiML/URXgNz6NK56pvt+jLNspKdkq/hw7kktO4Mr4WoUUrRwfWGS93pa3o5yWaF76m44VVfYFI3cJCTLv93wTUGzI+nHeHSIZIz+TRKbGj12AuR255cn7DPl01ChgsclDRpCwYyKANTlz3KgMAAABK"
                 }
               ]
             }
@@ -1114,7 +1184,7 @@
       "verification": {
         "request": {
           "profile": "malt.authentication/5",
-          "root": "bagbifqabaaraeia2cq63v7ql6upu2aedhi6qszat3lduc7mnlixkxfr6x7m3vbrosu",
+          "root": "bagbifqabaaraeidesy26xw2qjgflrd2wr2dd4pwkt5axdy67cbcjt5r245l4utlrvy",
           "steps": [],
           "operation": "binding",
           "label": "//////////8="

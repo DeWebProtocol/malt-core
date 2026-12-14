@@ -15,6 +15,7 @@ import (
 	"github.com/dewebprotocol/malt-core/protocol"
 	"github.com/dewebprotocol/malt-core/sdk/authentication"
 	authbuiltin "github.com/dewebprotocol/malt-core/sdk/authentication/builtin"
+	"github.com/dewebprotocol/malt-core/traversal"
 	cid "github.com/ipfs/go-cid"
 	mh "github.com/multiformats/go-multihash"
 )
@@ -87,6 +88,41 @@ func TestCandidateRoundTripOpaqueLabelsAndIndependentVerification(t *testing.T) 
 	empty := memory.NewNodes()
 	if err := authentication.Materialize(ctx, e, candidate, empty); err == nil || empty.Len() != 0 {
 		t.Fatal("invalid candidate written")
+	}
+}
+
+func TestEmptyLabelsRejectedEvenAfterEarlyAbsence(t *testing.T) {
+	ctx := t.Context()
+	e := pathEngine(t)
+	w, err := authentication.BuildWriter(ctx, e, engine.State{Descriptor: maltcid.RootDescriptor{
+		Layout: maltcid.Map, DerivationProfile: uint8(derivation.SHA256), Profile: maltcid.IPA256,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := engine.Change{Label: []byte{}, After: cid.MustParse("bafkqaaa")}
+	if _, err := w.Apply(ctx, authentication.Delta{Changes: []engine.Change{change}}); err == nil {
+		t.Fatal("writer accepted empty label")
+	}
+	candidate := w.Candidate()
+	candidate.State.Entries = []engine.Entry{{Label: change.Label, Target: change.After}}
+	if err := candidate.Validate(); err == nil {
+		t.Fatal("candidate accepted empty label")
+	}
+	nodes, err := w.Nodes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := [][]byte{[]byte("missing"), {}}
+	_, proof, err := traversal.ResolvePath(ctx, e, w.Root(), steps[:1], nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := traversal.ResolvePath(ctx, e, w.Root(), steps, nodes); err == nil {
+		t.Fatal("resolved path with empty suffix label")
+	}
+	if ok, err := traversal.VerifyPath(e, w.Root(), steps, cid.Undef, proof); ok || err == nil {
+		t.Fatal("verified path with empty suffix label")
 	}
 }
 

@@ -180,8 +180,8 @@ func transferBinding(s *proofwire.Stream, root cid.Cid, label []byte, item *engi
 	if err != nil {
 		return err
 	}
-	if label == nil || (d.Layout == maltcid.List && d.DerivationProfile != uint8(derivation.Direct)) {
-		return errors.New("invalid label or List derivation")
+	if d.Layout == maltcid.List && d.DerivationProfile != uint8(derivation.Direct) {
+		return errors.New("invalid List derivation")
 	}
 	key, err := derivation.Derive(derivation.ProfileID(d.DerivationProfile), label)
 	if err != nil {

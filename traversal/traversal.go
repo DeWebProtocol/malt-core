@@ -15,6 +15,16 @@ type Traversal struct {
 	Results []engine.Result `json:"results"`
 }
 
+// Check the entire request even when an earlier absence ends traversal.
+func validateSteps(steps [][]byte) error {
+	for i, label := range steps {
+		if len(label) == 0 {
+			return fmt.Errorf("step %d: label must be nonempty", i)
+		}
+	}
+	return nil
+}
+
 // Resolve interprets each explicit step using the AA of the Root reached at
 // that step. No string separators or longest-path-prefix policy are involved.
 // The returned target and evidence are untrusted until the receiver calls Verify
@@ -45,6 +55,9 @@ type RootLookup func(context.Context, cid.Cid) (materializer.NodeLookup, error)
 func ResolvePathWithRoots(ctx context.Context, e *engine.Engine, root cid.Cid, steps [][]byte, lookup RootLookup) (cid.Cid, Traversal, error) {
 	if lookup == nil {
 		return cid.Undef, Traversal{}, errors.New("Root lookup is nil")
+	}
+	if err := validateSteps(steps); err != nil {
+		return cid.Undef, Traversal{}, err
 	}
 	current := root
 	out := Traversal{Results: []engine.Result{}}
@@ -79,6 +92,9 @@ func Verify(e *engine.Engine, root cid.Cid, steps [][]byte, target cid.Cid, proo
 // VerifyPath binds every supplied step to the selected Root. An undefined
 // target is valid only for a proven absent selector at the terminal proof step.
 func VerifyPath(e *engine.Engine, root cid.Cid, steps [][]byte, target cid.Cid, proof Traversal) (bool, error) {
+	if err := validateSteps(steps); err != nil {
+		return false, err
+	}
 	if len(proof.Results) > len(steps) {
 		return false, nil
 	}

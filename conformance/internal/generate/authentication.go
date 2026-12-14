@@ -49,7 +49,7 @@ func GenerateAuthentication() ([]byte, error) {
 		}
 		e := engine.New(profiles)
 		nodes := memory.NewNodes()
-		state := engine.State{Descriptor: maltcid.RootDescriptor{Layout: maltcid.Map, DerivationProfile: uint8(derivation.SHA256), Profile: profile}, Entries: []engine.Entry{{Label: []byte("a/b"), Target: cid.MustParse("bafkqaaa")}, {Label: []byte("@payload"), Target: cid.MustParse("bafkqaaa")}, {Label: []byte{}, Target: cid.MustParse("bafkqaaa")}}}
+		state := engine.State{Descriptor: maltcid.RootDescriptor{Layout: maltcid.Map, DerivationProfile: uint8(derivation.SHA256), Profile: profile}, Entries: []engine.Entry{{Label: []byte("a/b"), Target: cid.MustParse("bafkqaaa")}, {Label: []byte("@payload"), Target: cid.MustParse("bafkqaaa")}, {Label: []byte{0}, Target: cid.MustParse("bafkqaaa")}}}
 		root, err := e.Build(ctx, state, nodes)
 		if err != nil {
 			return nil, err
@@ -74,13 +74,18 @@ func GenerateAuthentication() ([]byte, error) {
 		for _, query := range []struct {
 			name  string
 			value []byte
-		}{{"opaque-label", []byte("a/b")}, {"system-payload", []byte("@payload")}, {"literal-at-payload-absent", []byte("@payload")}, {"missing", []byte("absent")}, {"empty-label", []byte{}}} {
+		}{{"opaque-label", []byte("a/b")}, {"system-payload", []byte("@payload")}, {"literal-at-payload-absent", []byte("@payload")}, {"missing", []byte("absent")}, {"zero-byte-label", []byte{0}}} {
 			value := query.value
 			q := protocol.AuthenticationRequest{Profile: protocol.AuthenticationPathProfile, Root: root.String(), Steps: [][]byte{}, Operation: "binding", Label: &value}
 			if err := add(query.name, q); err != nil {
 				return nil, err
 			}
 		}
+		emptyLabel := corpus.Vectors[bindingStart]
+		emptyLabel.ID = fmt.Sprintf("profile-%d.invalid-empty-label", profile)
+		emptyLabel.Verification.Request.Label = &[]byte{}
+		emptyLabel.Valid = false
+		corpus.Vectors = append(corpus.Vectors, emptyLabel)
 		badLabel := corpus.Vectors[bindingStart]
 		badLabel.ID = fmt.Sprintf("profile-%d.tampered-original-label", profile)
 		binding := *badLabel.Verification.Result.Binding

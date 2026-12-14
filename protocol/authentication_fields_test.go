@@ -16,6 +16,8 @@ func TestAuthenticationJSONExactFieldNamesAndValues(t *testing.T) {
 	}
 	prefix := fmt.Sprintf(`{"profile":"malt.authentication/5","root":%q,`, root.String())
 	for _, body := range []string{
+		`"operation":"resolve","steps":["YQ==",""]}`,
+		`"operation":"binding","label":""}`,
 		`"operation":"resolve","start":null}`,
 		`"operation":"binding","input":{"kind":"index","number":"0","data":null}}`,
 		`"operation":"binding","input":{"kind":"label","data":"YQ==","number":null}}`,
@@ -41,6 +43,7 @@ func TestAuthenticationJSONExactFieldNamesAndValues(t *testing.T) {
 	}
 
 	for _, raw := range []string{
+		`{"descriptor":{"layout":1,"derivation_profile":2,"vc_profile":2},"entries":[{"label":"","target":{"/":"bafkqaaa"}}]}`,
 		`{"descriptor":{"layout":3,"vc_profile":2},"entries":[],"chunk_size":"01"}`,
 		`{"descriptor":{"Layout":2,"vc_profile":2},"entries":[]}`,
 	} {

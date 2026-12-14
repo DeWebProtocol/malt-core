@@ -16,6 +16,9 @@ import (
 // target (undefined for absence). shared is the root metadata opening already
 // carried by a List range. Decoding is structural, never authentication.
 func TransferBindingProof(s *proofwire.Stream, d maltcid.RootDescriptor, query Selector, target cid.Cid, proof *Proof, shared *NodeOpening) error {
+	if len(query.Label) == 0 {
+		return errors.New("label must be nonempty")
+	}
 	profile, err := maltcid.Profile(d.Profile)
 	if err != nil {
 		return err

@@ -8,6 +8,7 @@ import (
 
 func TestAuthenticationDeltaRejectsAmbiguousWireInputs(t *testing.T) {
 	for _, data := range []string{
+		`{"profile":"malt.authentication-delta/2","changes":[{"label":"AA==","after":"bafkqaaa"}]}`,
 		`{"profile":"malt.authentication-delta/2","changes":[],"payload_cid":""}`,
 		`{"profile":"malt.authentication-delta/2","changes":[],"payload_cid":"bafkqaaa"}`,
 		`{"profile":"malt.authentication-delta/2","changes":[]}`,
@@ -19,6 +20,8 @@ func TestAuthenticationDeltaRejectsAmbiguousWireInputs(t *testing.T) {
 		}
 	}
 	for _, data := range []string{
+		`{"profile":"malt.authentication-delta/2","changes":[{"label":"","after":"bafkqaaa"}]}`,
+		`{"profile":"malt.authentication-delta/2","changes":[{"label":"","before":"bafkqaaa"}]}`,
 		`{"profile":"malt.authentication-delta/2","changes":[],"payload_cid":null}`,
 		`{"profile":"malt.authentication-delta/2","changes":[],"payload_cid":"invalid"}`,
 		`{"profile":"malt.authentication-delta/2","changes":[],"total_size":"0"}`,

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- Require nonempty labels for bindings, updates and traversal steps. Empty
+  ArcSets, zero-step traversal and nonempty binary labels remain valid.
+  Rebuild any state that used a zero-length label and its dependent parents.
+
 - Assign coordinate derivation IDs 1 (Direct) and 2 (SHA256). Root V remains
   0. Rebuild affected Roots and their parents from retained inputs.
 

@@ -80,9 +80,6 @@ type State struct {
 }
 
 func (e *Engine) coordinate(d maltcid.RootDescriptor, value []byte) (coordinate.Coordinate, error) {
-	if value == nil {
-		return coordinate.Coordinate{}, errors.New("label must be present; use an empty slice for an empty label")
-	}
 	k, err := derivation.Derive(derivation.ProfileID(d.DerivationProfile), value)
 	if err != nil {
 		return coordinate.Coordinate{}, err

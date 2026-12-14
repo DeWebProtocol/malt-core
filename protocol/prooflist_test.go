@@ -68,8 +68,8 @@ func TestProofListAuthenticationCorpus(t *testing.T) {
 				return
 			}
 			golden := map[string]string{
-				"profile-1.opaque-label": "876ffe473f3864ba70bd219ccfcf7cc8ae618d3f358c5de284d41533cbbea94a",
-				"profile-2.opaque-label": "916b431103414089cbfefb5be4a826cedf17e7363990b03255f140a89a09c3e1",
+				"profile-1.opaque-label": "f1a6fca87eece73490d9ec92839971b3a1d9da5a664d93708af975db9e237315",
+				"profile-2.opaque-label": "fcf7f544a4505a5a6486f29e940bc2c4d18cacd669edf89e3190c1a2d8a64010",
 			}
 			if want := golden[v.ID]; want != "" && fmt.Sprintf("%x", sha256.Sum256(wire)) != want {
 				t.Fatal("compact bytes differ from the reference encoding")

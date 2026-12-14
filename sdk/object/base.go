@@ -127,9 +127,6 @@ type reference struct {
 }
 
 func checkLabel(config CommitConfig, label []byte) error {
-	if label == nil {
-		return errors.New("label must be present; use an empty slice for an empty label")
-	}
 	k, err := derivation.Derive(derivation.ProfileID(config.Authentication.DerivationProfile), label)
 	if err != nil {
 		return err

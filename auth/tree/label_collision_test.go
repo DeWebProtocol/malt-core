@@ -147,6 +147,9 @@ func TestSelectorCannotSubstituteRoutingCoordinate(t *testing.T) {
 		t.Fatal("wrong routing coordinate accepted by prover")
 	}
 	out := &countedOutput{}
+	if _, err := e.Commit(t.Context(), tree.View{Descriptor: d, Bindings: []tree.CoordinateBinding{{Coordinate: q.Coordinate, Label: []byte{}, Target: value}}}, out); err == nil || out.calls != 0 {
+		t.Fatal("injected derivation allowed an empty label")
+	}
 	if _, err := e.Commit(t.Context(), tree.View{Descriptor: d, Bindings: []tree.CoordinateBinding{{Coordinate: wrong.Coordinate, Label: q.Label, Target: value}}}, out); err == nil || out.calls != 0 {
 		t.Fatal("writer accepted a substituted coordinate")
 	}

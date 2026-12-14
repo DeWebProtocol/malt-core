@@ -44,7 +44,8 @@ original labels against their supplied coordinates. The Root format remains
 experimental `V=0`, independently of the SDK version and CIDv1's container
 version.
 
-Traversal accepts explicit label steps. A slash or `@payload` inside a label has
+Each binding and traversal step requires a nonempty label.
+A slash or `@payload` inside a label has
 no built-in meaning. Applications currently assume a single valid resolution
 chain; a longest-match search can be an outer lookup strategy, but Core proofs
 authenticate the selected chain and do not prove uniqueness or longest-match
