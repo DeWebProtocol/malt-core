@@ -226,8 +226,9 @@ the root. `Height`, byte sizes and per-node counts are never serialized.
 `0 <= start <= end <= count`. Applications such as UnixFS may bind JSON byte
 geometry through the root payload CID, verify those bytes, and translate their
 byte interval into element indices. Each position has one result in order,
-including an absence proof for each hole. For intervals containing holes the
-Core prover accepts pages of up to 65,536 positions. Heterogeneous
+including an absence proof for each hole. Each request can cover at most 65,536 positions, including holes.
+Larger intervals require multiple pages against the same selected Root.
+The [proof budget](prooflist.md) may require smaller pages for deep paths. Heterogeneous
 lists need no byte geometry.
 
 ## State, writes and proofs

@@ -40,6 +40,9 @@ func TransferBindingProof(s *proofwire.Stream, d maltcid.RootDescriptor, query S
 	if h == 0 || h > uint64(maxDepth) {
 		return errors.New("invalid ProofList path length")
 	}
+	if err := s.Budget.Reserve(int(h), 128); err != nil {
+		return err
+	}
 	if s.Reading {
 		*proof = Proof{Format: ProofFormat, Nodes: make([]NodeOpening, int(h))}
 	}
@@ -118,6 +121,14 @@ func TransferBindingProof(s *proofwire.Stream, d maltcid.RootDescriptor, query S
 
 func transferRootMetadata(s *proofwire.Stream, profile maltcid.ProfileID, node *NodeOpening, shared *NodeOpening) error {
 	if shared != nil {
+		if err := s.Budget.Reserve(0, len(shared.Metadata)+len(shared.MetadataProof)); err != nil {
+			return err
+		}
+		if s.Streaming() {
+			node.Metadata = shared.Metadata
+			node.MetadataProof = shared.MetadataProof
+			return nil
+		}
 		if s.Reading {
 			node.Metadata = bytes.Clone(shared.Metadata)
 			node.MetadataProof = bytes.Clone(shared.MetadataProof)
@@ -184,6 +195,9 @@ func terminalWitnessCell(s *proofwire.Stream, layout maltcid.Layout, label []byt
 }
 
 func transferOpening(s *proofwire.Stream, id maltcid.ProfileID, slot uint64, cell commitment.Cell, proof []byte) ([]byte, error) {
+	if err := s.Budget.Reserve(0, len(cell)+commitment.IndexProofSize(id)); err != nil {
+		return nil, err
+	}
 	if s.Reading {
 		witness := s.Fixed(nil, commitment.WitnessSize(id))
 		if s.Err != nil {

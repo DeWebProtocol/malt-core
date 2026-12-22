@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -13,6 +14,8 @@ import (
 	"github.com/dewebprotocol/malt-core/derivation"
 	"github.com/dewebprotocol/malt-core/engine"
 	"github.com/dewebprotocol/malt-core/maltcid"
+	"github.com/dewebprotocol/malt-core/protocol"
+	"github.com/dewebprotocol/malt-core/sdk/authentication"
 	"github.com/dewebprotocol/malt-core/sdk/authentication/builtin"
 	cid "github.com/ipfs/go-cid"
 	mh "github.com/multiformats/go-multihash"
@@ -84,7 +87,15 @@ func run() error {
 	// 2. Translate the application byte interval to Core element indices.
 	start, end := uint64(3), uint64(9)
 	firstIndex, stopIndex := start/geometry.ChunkSize, (end-1)/geometry.ChunkSize+1
-	result, err := prover.ProveRange(ctx, root, firstIndex, &stopIndex, nodes)
+	request := protocol.AuthenticationRequest{
+		Profile: protocol.AuthenticationPathProfile, Root: root.String(),
+		Operation: "range", Start: &firstIndex, End: &stopIndex,
+	}
+	response, err := authentication.Execute(ctx, prover, request, nodes)
+	if err != nil {
+		return err
+	}
+	wire, err := protocol.EncodeProofList(request, response)
 	if err != nil {
 		return err
 	}
@@ -95,8 +106,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if ok, err := verifier.VerifyRange(root, firstIndex, &stopIndex, result); err != nil || !ok {
-		return fmt.Errorf("range verification: valid=%t, error=%v", ok, err)
+	// In a client, pass the response body directly as the reader.
+	result, err := protocol.VerifyProofList(verifier, request, bytes.NewReader(wire))
+	if err != nil {
+		return err
 	}
 	fmt.Println("Verify: range evidence valid")
 
@@ -119,15 +132,15 @@ func run() error {
 	}
 	var assembled []byte
 	for offset, segment := range result.Segments {
-		body, found := payloads[segment.Target.String()]
+		body, found := payloads[segment.String()]
 		if !found {
 			return fmt.Errorf("segment payload is unavailable")
 		}
-		actual, err := segment.Target.Prefix().Sum(body)
+		actual, err := segment.Prefix().Sum(body)
 		if err != nil {
 			return err
 		}
-		if !actual.Equals(segment.Target) {
+		if !actual.Equals(segment) {
 			return fmt.Errorf("segment payload does not match authenticated CID")
 		}
 		index := firstIndex + uint64(offset)

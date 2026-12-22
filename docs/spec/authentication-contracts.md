@@ -75,6 +75,20 @@ byte ranges. The optional payload consumes no element index.
 Authentication alone does not prove availability, freshness, or byte integrity
 of an arbitrary HTTP response.
 
+## Resource limits
+
+Both dense and sparse List pages cover at most 65,536 positions. With an
+omitted end, the remaining interval must fit one page. The List count itself
+can exceed this limit. See the [ProofList budget](prooflist.md).
+
+JSON preflight checks array bounds before typed decoding. Each document has
+at most 2,097,152 array elements in total and a separate 96 MiB logical
+budget for decoded binary fields and array storage. Each array slot costs
+24 bytes, or 128 bytes for a binding result or proof node. Proof nodes are
+also capped at 131,072 per document. The schemas specify individual array
+limits, including 1,048,576 state entries or changes, 65,536 candidate nodes,
+4,096 cells per vector and 256 traversal results or steps.
+
 ## Encoding
 
 Decoders reject duplicate keys, non-exact field names, unknown fields, trailing

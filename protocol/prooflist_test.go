@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"reflect"
 	"testing"
+	"testing/iotest"
 
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer/memory"
 	"github.com/dewebprotocol/malt-core/auth/commitment/kzg"
@@ -64,8 +66,29 @@ func TestProofListAuthenticationCorpus(t *testing.T) {
 			if (ok && err == nil) != v.Valid {
 				t.Fatalf("valid=%v error=%v", ok, err)
 			}
+			before := bytes.Clone(wire)
+			answer, streamErr := protocol.VerifyProofList(verifier, input.Request, iotest.OneByteReader(bytes.NewReader(wire)))
+			if (streamErr == nil) != v.Valid || !bytes.Equal(before, wire) {
+				t.Fatalf("stream valid=%v error=%v", v.Valid, streamErr)
+			}
 			if !v.Valid {
 				return
+			}
+			if !reflect.DeepEqual(answer.AbsentStep, got.AbsentStep) || (got.AbsentStep == nil && answer.Resolved.String() != got.Resolved) {
+				t.Fatal("stream traversal differs")
+			}
+			if got.Binding != nil && !answer.Binding.Equals(got.Binding.Target) {
+				t.Fatal("stream binding differs")
+			}
+			if got.Range != nil {
+				if answer.Metadata != got.Range.Metadata || len(answer.Segments) != len(got.Range.Segments) {
+					t.Fatal("stream range differs")
+				}
+				for i, seg := range got.Range.Segments {
+					if !seg.Target.Equals(answer.Segments[i]) {
+						t.Fatal("stream segment differs", i)
+					}
+				}
 			}
 			golden := map[string]string{
 				"profile-1.opaque-label": "f1a6fca87eece73490d9ec92839971b3a1d9da5a664d93708af975db9e237315",
@@ -84,6 +107,9 @@ func TestProofListAuthenticationCorpus(t *testing.T) {
 				t.Fatal("noncanonical round trip", err)
 			}
 			for _, bad := range [][]byte{wire[:len(wire)-1], append(bytes.Clone(wire), 0), append([]byte{wire[0] | 0x80, 0}, wire[1:]...), {2}} {
+				if result, err := protocol.VerifyProofList(verifier, input.Request, bytes.NewReader(bad)); err == nil || !reflect.DeepEqual(result, protocol.VerifiedProofList{}) {
+					t.Fatal("accepted malformed stream or released a partial result")
+				}
 				if _, err := protocol.DecodeProofList(input.Request, bad); err == nil {
 					t.Fatal("accepted malformed framing")
 				}
@@ -96,6 +122,11 @@ func TestProofListAuthenticationCorpus(t *testing.T) {
 					t.Fatalf("step bytes=%d want=%d error=%v", len(step), size, err)
 				}
 				t.Logf("List segment %d B, full range %d B (JSON %d B)", len(step), len(wire), len(wantJSON))
+				corrupt := bytes.Clone(wire)
+				corrupt[len(corrupt)-1] ^= 1
+				if result, err := protocol.VerifyProofList(verifier, input.Request, bytes.NewReader(corrupt)); err == nil || !reflect.DeepEqual(result, protocol.VerifiedProofList{}) {
+					t.Fatal("released results after invalid final opening")
+				}
 				segment := &got.Range.Segments[0].Proof.Nodes[0]
 				bounds := got.Range.MetadataEvidence.Proof.Nodes[0]
 				neighbor := got.Range.Segments[1].Proof.Nodes[0]
@@ -178,8 +209,15 @@ func TestProofListTraversalSizesAndBinding(t *testing.T) {
 			if ok, err := authentication.Verify(e, q, got); !ok || err != nil {
 				t.Fatal(ok, err)
 			}
+			answer, err := protocol.VerifyProofList(e, q, bytes.NewReader(wire))
+			if err != nil || answer.Resolved.String() != r.Resolved {
+				t.Fatal("stream traversal", err)
+			}
 			if depth > 0 {
 				q.Steps[0] = []byte("different")
+				if _, err := protocol.VerifyProofList(e, q, bytes.NewReader(wire)); err == nil {
+					t.Fatal("stream accepted wrong label")
+				}
 				other, err := protocol.DecodeProofList(q, wire)
 				if err == nil {
 					if ok, _ := authentication.Verify(e, q, other); ok {
@@ -215,6 +253,10 @@ func TestProofListTraversalSizesAndBinding(t *testing.T) {
 		wire, err := protocol.EncodeProofList(q, r)
 		if err != nil {
 			t.Fatal(err)
+		}
+		answer, err := protocol.VerifyProofList(e, q, bytes.NewReader(wire))
+		if err != nil || !answer.Binding.Equals(r.Binding.Target) {
+			t.Fatal("stream multilevel binding", err)
 		}
 		got, err := protocol.DecodeProofList(q, wire)
 		if err != nil {
