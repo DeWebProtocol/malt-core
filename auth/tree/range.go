@@ -1,6 +1,7 @@
 package tree
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"math"
@@ -118,14 +119,46 @@ func (e *Engine) ProveRange(ctx context.Context, root cid.Cid, start uint64, end
 	}
 	return result, nil
 }
-func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result RangeResult) (bool, error) {
+
+// RangeVerifier checks individual List bindings under a single verified
+// metadata opening. The caller still checks interval coverage and framing.
+type RangeVerifier struct {
+	engine *Engine
+	root   cid.Cid
+	meta   Metadata
+	proof  []byte
+}
+
+// VerifyRangeMetadata authenticates the bounds proof before any segment.
+// An invalid proof produces no verifier.
+func (e *Engine) VerifyRangeMetadata(root cid.Cid, evidence Result) (*RangeVerifier, bool, error) {
 	d, _, err := maltcid.ParseRoot(root)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	if d.Layout != maltcid.List {
-		return false, errors.New("range requires List")
+		return nil, false, errors.New("range requires List")
 	}
+	valid, err := e.Verify(root, indexSelector(math.MaxUint64), evidence)
+	if err != nil || !valid {
+		return nil, false, err
+	}
+	meta, err := evidence.Proof.RootMetadata()
+	if err != nil {
+		return nil, false, err
+	}
+	return &RangeVerifier{engine: e, root: root, meta: meta, proof: bytes.Clone(evidence.Proof.Nodes[0].MetadataProof)}, true, nil
+}
+
+// VerifySegment authenticates one in-bounds index against the selected Root.
+func (v *RangeVerifier) VerifySegment(index uint64, segment Result) (bool, error) {
+	if v == nil || v.engine == nil || index >= v.meta.Count {
+		return false, errors.New("invalid range verifier or index")
+	}
+	return v.engine.verify(context.Background(), v.root, indexSelector(index), segment, v)
+}
+
+func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result RangeResult) (bool, error) {
 	if len(result.Segments) > MaxRangeSegments {
 		return false, errors.New("List range exceeds page limit")
 	}
@@ -133,14 +166,11 @@ func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result Ran
 	if err := chargeResult(&budget, result.MetadataEvidence); err != nil {
 		return false, err
 	}
-	valid, err := e.Verify(root, indexSelector(math.MaxUint64), result.MetadataEvidence)
+	verifier, valid, err := e.VerifyRangeMetadata(root, result.MetadataEvidence)
 	if err != nil || !valid {
 		return valid, err
 	}
-	meta, err := parseMetadata(result.MetadataEvidence.Proof.Nodes[0].Metadata)
-	if err != nil {
-		return false, err
-	}
+	meta := verifier.meta
 	if result.Metadata != meta {
 		return false, nil
 	}
@@ -157,7 +187,7 @@ func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result Ran
 		}
 	}
 	for offset, segment := range result.Segments {
-		valid, err := e.Verify(root, indexSelector(first+uint64(offset)), segment)
+		valid, err := verifier.VerifySegment(first+uint64(offset), segment)
 		if err != nil || !valid {
 			return valid, err
 		}

@@ -24,6 +24,11 @@ func (e *Engine) Prove(ctx context.Context, root cid.Cid, query []byte, source m
 	return e.Tree.Prove(ctx, root, tree.Selector{Coordinate: k, Label: query}, source)
 }
 func (e *Engine) Verify(root cid.Cid, query []byte, result Result) (bool, error) {
+	return e.VerifyContext(context.Background(), root, query, result)
+}
+
+// VerifyContext verifies a binding with cancellation between openings.
+func (e *Engine) VerifyContext(ctx context.Context, root cid.Cid, query []byte, result Result) (bool, error) {
 	if err := e.CheckRoot(root); err != nil {
 		return false, err
 	}
@@ -32,7 +37,7 @@ func (e *Engine) Verify(root cid.Cid, query []byte, result Result) (bool, error)
 	if err != nil {
 		return false, err
 	}
-	return e.Tree.Verify(root, tree.Selector{Coordinate: k, Label: query}, result)
+	return e.Tree.VerifyContext(ctx, root, tree.Selector{Coordinate: k, Label: query}, result)
 }
 func (e *Engine) Apply(ctx context.Context, root cid.Cid, changes []Change, source materializer.NodeLookup, out materializer.NodeUpdater) (cid.Cid, error) {
 	if err := e.CheckRoot(root); err != nil {

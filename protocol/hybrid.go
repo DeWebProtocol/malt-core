@@ -94,7 +94,7 @@ func VerifyHybridRange(ctx context.Context, e *engine.Engine, q AuthenticationRe
 	if string(s.Fixed(nil, len(hybridHeader))) != hybridHeader {
 		return VerifiedRange{}, errors.New("invalid hybrid header")
 	}
-	v := streamVerification{engine: e}
+	v := streamVerification{engine: e, ctx: ctx}
 	var r AuthenticationResult
 	if err := transferProofList(s, path, &r, &v); err != nil {
 		return VerifiedRange{}, err

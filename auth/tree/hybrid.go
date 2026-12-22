@@ -69,6 +69,10 @@ type hybridRange struct {
 	policy             RangePolicy
 	first, stop, extra uint64
 	result             HybridResult
+	// Only competing boundary paths need lookahead. Reuse their materialization
+	// during emission, even when the source is backed by a remote lookup.
+	edges      *proofWork
+	preferLast bool
 }
 
 var errRangePolicy = errors.New("hybrid range exceeds negotiated policy")
@@ -106,8 +110,8 @@ func (e *Engine) TransferHybridRange(ctx context.Context, wire *proofwire.Stream
 	return h.result, nil
 }
 
-// Keep at most one materialized node per depth. Discard a leaf and its
-// prepared prover when the walk returns to its parent.
+// Ordinary pages live only for the active path. When both ends compete
+// for the allowance, planEdges separately caches the two boundary paths.
 func (h *hybridRange) load(ref maltcid.NodeRef) (*proofNode, error) {
 	if h.wire.Reading {
 		return nil, nil
@@ -241,6 +245,11 @@ func (h *hybridRange) transfer(ref maltcid.NodeRef, start uint64, end *uint64) e
 		return h.leaf(ref, node, pos, base)
 	default:
 		if n > 0 {
+			if !s.Reading && h.policy.CanCommit && pos.height > 0 {
+				if err := h.planEdges(node, pos); err != nil {
+					return err
+				}
+			}
 			return h.walk(ref, node, pos, 0)
 		}
 	}
@@ -276,6 +285,9 @@ func (h *hybridRange) open(ref maltcid.NodeRef, node *proofNode, index uint64, c
 		return err
 	}
 	if s.Reading {
+		if err := h.ctx.Err(); err != nil {
+			return err
+		}
 		ok, err := verifyOpening(h.scheme, ref, index, cell, expanded)
 		if err != nil {
 			return err
@@ -283,6 +295,7 @@ func (h *hybridRange) open(ref maltcid.NodeRef, node *proofNode, index uint64, c
 		if !ok {
 			return fmt.Errorf("invalid hybrid opening at slot %d", index)
 		}
+		return h.ctx.Err()
 	}
 	return nil
 }
@@ -337,7 +350,12 @@ func (h *hybridRange) walk(ref maltcid.NodeRef, node *proofNode, pos listGeometr
 		if err != nil {
 			return err
 		}
-		nextNode, err := h.load(next)
+		var nextNode *proofNode
+		if h.edges != nil && (childBase <= h.first || h.stop-childBase <= child.count) {
+			nextNode, err = h.edges.load(h.ctx, next, width)
+		} else {
+			nextNode, err = h.load(next)
+		}
 		if err != nil {
 			return err
 		}
@@ -348,27 +366,77 @@ func (h *hybridRange) walk(ref maltcid.NodeRef, node *proofNode, pos listGeometr
 	return nil
 }
 
-// Select the representation before generating any leaf witnesses. The parent
-// path and requested targets have equal size in both representations.
+// Only the two ends of a contiguous interval can consume extra positions.
+// If both fit, each leaf can decide independently. If only one fits at a
+// time, reserve the allowance for the larger benefit before emitting either.
+func (h *hybridRange) planEdges(root *proofNode, pos listGeometry) error {
+	width := uint64(h.profile.Slots)
+	left := h.first % width
+	right := min((width-h.stop%width)%width, pos.count-h.stop)
+	limit := h.policy.MaxExtraPositions
+	if h.first/width == (h.stop-1)/width || left > limit || right > limit || left+right <= limit {
+		return nil
+	}
+	h.edges = newProofWork(h.source)
+	first, err := h.edgeBenefit(root, pos, h.first)
+	if err != nil {
+		return err
+	}
+	last, err := h.edgeBenefit(root, pos, h.stop-1)
+	if err != nil {
+		return err
+	}
+	h.preferLast = last.priority > first.priority || (last.priority == first.priority && last.bytes > first.bytes)
+	return nil
+}
+
+type vectorBenefit struct {
+	priority uint64 // requested openings avoided at or above CommitAt
+	bytes    int64
+}
+
+func (h *hybridRange) edgeBenefit(node *proofNode, pos listGeometry, index uint64) (vectorBenefit, error) {
+	width := h.profile.Slots
+	var base uint64
+	for pos.height > 0 {
+		slot := pos.slot(index-base, width)
+		if len(node.cells[slot]) == 0 {
+			return vectorBenefit{bytes: -1}, nil
+		}
+		next, err := parseChild(node.cells[slot], node.ref)
+		if err != nil {
+			return vectorBenefit{}, err
+		}
+		node, err = h.edges.load(h.ctx, next, width)
+		if err != nil {
+			return vectorBenefit{}, err
+		}
+		child, offset := pos.child(slot-pos.base(), width)
+		pos, base = child, base+offset
+	}
+	return h.benefit(node, pos, max(h.first, base)-base, min(h.stop-base, pos.count)), nil
+}
+
+// Parent path, leaf tag and requested CIDs cost the same in both modes.
+func (h *hybridRange) benefit(node *proofNode, pos listGeometry, lo, hi uint64) vectorBenefit {
+	b := vectorBenefit{bytes: int64(hi-lo) * int64(commitment.WitnessSize(h.profile.ID))}
+	if h.policy.CommitAt > 0 && hi-lo >= h.policy.CommitAt {
+		b.priority = hi - lo
+	}
+	for i := uint64(0); i < pos.count; i++ {
+		if i < lo || i >= hi {
+			b.bytes -= int64(max(1, len(node.cells[pos.base()+int(i)])-1))
+		}
+	}
+	return b
+}
+
 func (h *hybridRange) useVector(node *proofNode, pos listGeometry, lo, hi uint64) bool {
-	if !h.policy.CanCommit || pos.count-(hi-lo) > h.policy.MaxExtraPositions-h.extra {
+	if !h.policy.CanCommit || pos.count-(hi-lo) > h.policy.MaxExtraPositions-h.extra || (lo > 0 && h.preferLast) {
 		return false
 	}
-	if h.policy.CommitAt > 0 && hi-lo >= h.policy.CommitAt {
-		return true
-	}
-	saved := (hi - lo) * uint64(commitment.WitnessSize(h.profile.ID))
-	for i := uint64(0); i < pos.count; i++ {
-		if i >= lo && i < hi {
-			continue
-		}
-		cost := uint64(max(1, len(node.cells[pos.base()+int(i)])-1))
-		if cost > saved {
-			return false
-		}
-		saved -= cost
-	}
-	return true
+	b := h.benefit(node, pos, lo, hi)
+	return b.priority > 0 || b.bytes >= 0
 }
 
 func (h *hybridRange) leaf(ref maltcid.NodeRef, node *proofNode, pos listGeometry, base uint64) error {
@@ -533,6 +601,9 @@ func (h *hybridRange) whole(ref maltcid.NodeRef, node *proofNode, pos listGeomet
 	committer, ok := h.scheme.(commitment.Committer)
 	if !ok {
 		return nil, errors.New("hybrid range needs a committer")
+	}
+	if err := h.ctx.Err(); err != nil {
+		return nil, err
 	}
 	value, err := committer.Commit(cells)
 	if err != nil {

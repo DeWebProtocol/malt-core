@@ -40,7 +40,8 @@ Use an independently selected profile registry. See the
 Check the error and then `AbsentStep` before using the answer. Missing slots
 are undefined CIDs. The client receives ordered targets and local anchors
 only after exact EOF. The caller controls read deadlines and cancellation
-of blocking I/O. Verify application payloads separately against the CIDs.
+of blocking I/O. Verification checks cancellation between traversal steps
+and individual openings. Verify application payloads separately against the CIDs.
 
 ## Leaf selection
 
@@ -59,7 +60,15 @@ vector on a tie if authorized. For a dense, full non-root leaf with
 These counts change with occupancy, CID size and the final leaf length.
 A positive `CommitAt` lets the producer choose the vector earlier when
 the number of requested positions in that leaf reaches the configured
-threshold. It never lifts the disclosure limit. Measure generation plus
+threshold. It never lifts the disclosure limit. Only the two partial
+boundary leaves can compete for extra positions. If each fits separately
+but their combined cost exceeds the allowance, compare both before
+generating proofs. Prefer the larger byte saving by default. With a
+positive threshold, first maximize the number of avoided point openings
+on leaves meeting the threshold, then compare byte savings. Prefer the
+first leaf on an exact tie. Missing subtrees need no extra positions.
+
+Measure generation plus
 encoding and client verification on the intended hosts, and include
 transport cost when choosing a latency policy. A client checks capabilities
 and bounds independently of this producer optimization.

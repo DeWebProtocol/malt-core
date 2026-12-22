@@ -183,7 +183,7 @@ func (s *Stream) OptionalCID(v cid.Cid) cid.Cid {
 	}
 	if !s.Reading {
 		if v.Defined() {
-			return s.CID(v)
+			return s.CID(v, 1)
 		}
 		s.Uint(0)
 		return cid.Undef
@@ -201,14 +201,12 @@ func (s *Stream) OptionalCID(v cid.Cid) cid.Cid {
 		s.Uint(0)
 		return cid.Undef
 	}
-	return s.transferCID(cid.Undef, true)
+	return s.CID(cid.Undef, 1)
 }
 
-func (s *Stream) CID(v cid.Cid) cid.Cid {
-	return s.transferCID(v, false)
-}
-
-func (s *Stream) transferCID(v cid.Cid, listCell bool) cid.Cid {
+// CID checks space for the reconstructed terminal cell before reading the
+// digest. The tree charges the actual cell once, in both directions.
+func (s *Stream) CID(v cid.Cid, prefixBytes int) cid.Cid {
 	if s.Err != nil {
 		return cid.Undef
 	}
@@ -251,14 +249,10 @@ func (s *Stream) transferCID(v cid.Cid, listCell bool) cid.Cid {
 		if s.Err != nil {
 			return cid.Undef
 		}
-		if listCell {
-			// The tree charges the reconstructed cell in both directions.
-			// Check a copy before reading the digest or building the CID.
-			remaining := s.Budget
-			if err := remaining.Reserve(0, 1+len(raw)+int(size)); err != nil {
-				s.Err = err
-				return cid.Undef
-			}
+		remaining := s.Budget
+		if err := remaining.Reserve(0, prefixBytes+len(raw)+int(size)); err != nil {
+			s.Err = err
+			return cid.Undef
 		}
 		raw = append(raw, s.Fixed(nil, int(size))...)
 		if s.Err != nil {

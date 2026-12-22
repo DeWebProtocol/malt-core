@@ -175,6 +175,18 @@ func (e *Engine) prove(ctx context.Context, root cid.Cid, query Selector, work *
 // Verify binds evidence to the caller's full Root and exact original label.
 // Coordinates select openings, but cannot substitute for label identity.
 func (e *Engine) Verify(root cid.Cid, query Selector, result Result) (bool, error) {
+	return e.VerifyContext(context.Background(), root, query, result)
+}
+
+// VerifyContext checks for cancellation between primitive openings.
+func (e *Engine) VerifyContext(ctx context.Context, root cid.Cid, query Selector, result Result) (bool, error) {
+	return e.verify(ctx, root, query, result, nil)
+}
+
+func (e *Engine) verify(ctx context.Context, root cid.Cid, query Selector, result Result, shared *RangeVerifier) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	ref, d, err := maltcid.RootNode(root)
 	if err != nil {
 		return false, err
@@ -208,13 +220,20 @@ func (e *Engine) Verify(root cid.Cid, query Selector, result Result) (bool, erro
 			}
 			slot = uint64(x)
 		} else if depth == 0 {
-			valid, err := verifyOpening(s, ref, 0, opening.Metadata, opening.MetadataProof)
-			if err != nil || !valid {
-				return valid, err
-			}
 			meta, err := parseMetadata(opening.Metadata)
 			if err != nil {
 				return false, err
+			}
+			// A typed segment may carry a different valid proof. Reuse only
+			// the exact metadata and witness authenticated for this List.
+			if shared == nil || shared.meta != meta || !bytes.Equal(shared.proof, opening.MetadataProof) {
+				valid, err := verifyOpening(s, ref, 0, opening.Metadata, opening.MetadataProof)
+				if err != nil || !valid {
+					return valid, err
+				}
+				if err := ctx.Err(); err != nil {
+					return false, err
+				}
 			}
 			pos = listRootGeometry(meta.Count, p.Slots)
 			if localIndex >= meta.Count {
@@ -226,7 +245,13 @@ func (e *Engine) Verify(root cid.Cid, query Selector, result Result) (bool, erro
 		if d.Layout == maltcid.List {
 			slot = uint64(pos.slot(localIndex, p.Slots))
 		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
 		valid, err := verifyOpening(s, ref, slot, opening.Cell, opening.Proof)
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
 		if err != nil || !valid {
 			return valid, err
 		}

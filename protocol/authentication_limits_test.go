@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -12,7 +13,11 @@ import (
 	"github.com/dewebprotocol/malt-core/auth/commitment"
 	"github.com/dewebprotocol/malt-core/auth/tree"
 	"github.com/dewebprotocol/malt-core/derivation"
+	"github.com/dewebprotocol/malt-core/engine"
+	"github.com/dewebprotocol/malt-core/internal/proofwire"
 	"github.com/dewebprotocol/malt-core/maltcid"
+	cid "github.com/ipfs/go-cid"
+	mh "github.com/multiformats/go-multihash"
 )
 
 func TestJSONArrayLimitsBeforeTypedDecode(t *testing.T) {
@@ -88,6 +93,34 @@ func TestListRangePageLimit(t *testing.T) {
 		wire = append(wire, make([]byte, commitment.WitnessSize(id))...)
 		if _, err := DecodeProofList(q, wire); err == nil || !strings.Contains(err.Error(), "page limit") {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestProofListTargetPreflight(t *testing.T) {
+	for _, tc := range []struct {
+		layout     maltcid.Layout
+		derivation uint8
+		label      []byte
+		prefix     int
+	}{
+		{maltcid.List, uint8(derivation.Direct), make([]byte, 8), 1},
+		{maltcid.Map, uint8(derivation.SHA256), make([]byte, 128), 1 + 2 + 128},
+	} {
+		root, err := maltcid.NewRoot(maltcid.RootDescriptor{DerivationProfile: tc.derivation, Layout: tc.layout, Profile: maltcid.IPA256}, make([]byte, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, header := range [][]byte{{1, cid.Raw, mh.SHA2_256, 32}, {mh.SHA2_256, 32}} {
+			s := proofwire.NewReader(bytes.NewReader(header))
+			if err := s.Budget.Reserve(0, proofwire.MaxBytes-tc.prefix-len(header)-32+1); err != nil {
+				t.Fatal(err)
+			}
+			// No digest is provided. The cell budget error must precede EOF.
+			err := transferResult(s, root, tc.label, true, new(engine.Result), nil)
+			if err == nil || !strings.Contains(err.Error(), "budget") {
+				t.Fatal(tc.layout, err)
+			}
 		}
 	}
 }

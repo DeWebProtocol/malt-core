@@ -14,7 +14,11 @@ Call `protocol.VerifyProofList(engine, request, reader)` for an answer without
 retaining the evidence. Supply a reader bounded to exactly one response, with
 the application's own cancellation and deadline policy. The verifier checks
 each path step before following its target and checks the List count opening
-before consuming segments. It keeps the current binding proof, shared List
+before consuming segments. The streaming and typed verifiers reuse the
+verified metadata opening for the same Root. A different typed witness
+still requires verification. The stream checks the reconstructed target
+cell size, including Map label framing, against the remaining expanded
+budget before reading the CID digest. It keeps the current binding proof, shared List
 metadata, and ordered output CIDs. No answer is returned until exact EOF.
 Malformed input, failed checks and I/O errors return a zero answer and error.
 

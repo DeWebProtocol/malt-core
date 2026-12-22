@@ -1,6 +1,8 @@
 package protocol
 
 import (
+	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -63,7 +65,7 @@ func VerifyProofList(e *engine.Engine, q AuthenticationRequest, src io.Reader) (
 		return VerifiedProofList{}, errors.New("missing ProofList verifier or source")
 	}
 	s := proofwire.NewReader(src)
-	v := streamVerification{engine: e}
+	v := streamVerification{engine: e, ctx: context.Background()}
 	var r AuthenticationResult
 	if err := transferProofList(s, q, &r, &v); err != nil {
 		return VerifiedProofList{}, err
@@ -76,12 +78,13 @@ func VerifyProofList(e *engine.Engine, q AuthenticationRequest, src io.Reader) (
 }
 
 type streamVerification struct {
+	ctx    context.Context
 	engine *engine.Engine
 	answer VerifiedProofList
 }
 
 func (v *streamVerification) check(root cid.Cid, label []byte, item engine.Result) error {
-	valid, err := v.engine.Verify(root, label, item)
+	valid, err := v.engine.VerifyContext(v.ctx, root, label, item)
 	if err != nil {
 		return err
 	}
@@ -136,6 +139,11 @@ func transferProofList(s *proofwire.Stream, q AuthenticationRequest, r *Authenti
 		return errors.New("incorrect ProofList step count")
 	}
 	for i := 0; i < count; i++ {
+		if v != nil {
+			if err := v.ctx.Err(); err != nil {
+				return err
+			}
+		}
 		present := status == 0 || i < count-1
 		var item engine.Result
 		if !s.Reading {
@@ -235,22 +243,27 @@ func transferResult(s *proofwire.Stream, root cid.Cid, label []byte, present boo
 		return errors.New("inconsistent binding outcome")
 	}
 	item.Present = present
-	if present {
-		item.Target = s.CID(item.Target)
-	}
-	if s.Err != nil {
-		return s.Err
-	}
-	return transferBinding(s, root, label, item, shared)
+	return transferBinding(s, root, label, item, shared, present)
 }
 
-func transferBinding(s *proofwire.Stream, root cid.Cid, label []byte, item *engine.Result, shared *tree.NodeOpening) error {
+func transferBinding(s *proofwire.Stream, root cid.Cid, label []byte, item *engine.Result, shared *tree.NodeOpening, includeTarget bool) error {
 	d, _, err := maltcid.ParseRoot(root)
 	if err != nil {
 		return err
 	}
 	if d.Layout == maltcid.List && d.DerivationProfile != uint8(derivation.Direct) {
 		return errors.New("invalid List derivation")
+	}
+	if includeTarget {
+		// A Map leaf also carries the original label and its minimal length.
+		prefix := 1
+		if d.Layout == maltcid.Map {
+			prefix += len(label) + len(binary.AppendUvarint(nil, uint64(len(label))))
+		}
+		item.Target = s.CID(item.Target, prefix)
+		if s.Err != nil {
+			return s.Err
+		}
 	}
 	key, err := derivation.Derive(derivation.ProfileID(d.DerivationProfile), label)
 	if err != nil {
@@ -266,7 +279,7 @@ func EncodeBindingProof(root cid.Cid, label []byte, result engine.Result) ([]byt
 		return nil, errors.New("inconsistent binding outcome")
 	}
 	s := new(proofwire.Stream)
-	if err := transferBinding(s, root, label, &result, nil); err != nil {
+	if err := transferBinding(s, root, label, &result, nil, false); err != nil {
 		return nil, err
 	}
 	return s.Data, nil
@@ -280,9 +293,18 @@ func transferRange(s *proofwire.Stream, root cid.Cid, q AuthenticationRequest, r
 	if err := transferResult(s, root, coordinate.EncodeIndex(math.MaxUint64), false, &r.MetadataEvidence, nil); err != nil {
 		return err
 	}
+	var verifier *tree.RangeVerifier
 	if v != nil {
-		if err := v.check(root, coordinate.EncodeIndex(math.MaxUint64), r.MetadataEvidence); err != nil {
+		if err := v.engine.CheckRoot(root); err != nil {
 			return err
+		}
+		var valid bool
+		verifier, valid, err = v.engine.Tree.VerifyRangeMetadata(root, r.MetadataEvidence)
+		if err != nil {
+			return err
+		}
+		if !valid {
+			return errors.New("invalid range metadata")
 		}
 	}
 	meta, err := r.MetadataEvidence.Proof.RootMetadata()
@@ -335,10 +357,7 @@ func transferRange(s *proofwire.Stream, root cid.Cid, q AuthenticationRequest, r
 			return err
 		}
 		if v != nil {
-			// The verified metadata already selected the List and its Direct
-			// profile. Use the same index selector as tree.VerifyRange.
-			sel := tree.Selector{Coordinate: coordinate.At(*q.Start + i), Label: label}
-			ok, err := v.engine.Tree.Verify(root, sel, item)
+			ok, err := verifier.VerifySegment(*q.Start+i, item)
 			if err != nil {
 				return fmt.Errorf("range segment %d: %w", i, err)
 			}

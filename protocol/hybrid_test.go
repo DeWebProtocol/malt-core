@@ -3,6 +3,7 @@ package protocol_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 	"testing/iotest"
 
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer/memory"
+	"github.com/dewebprotocol/malt-core/auth/commitment"
 	"github.com/dewebprotocol/malt-core/auth/commitment/ipa"
 	"github.com/dewebprotocol/malt-core/auth/commitment/kzg"
 	"github.com/dewebprotocol/malt-core/auth/coordinate"
@@ -18,6 +20,7 @@ import (
 	"github.com/dewebprotocol/malt-core/engine"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/protocol"
+	"github.com/dewebprotocol/malt-core/sdk/authentication"
 	"github.com/dewebprotocol/malt-core/sdk/authentication/builtin"
 	cid "github.com/ipfs/go-cid"
 	mh "github.com/multiformats/go-multihash"
@@ -281,5 +284,123 @@ func TestHybridTraversal(t *testing.T) {
 	cancel()
 	if _, err := protocol.VerifyHybridRange(ctx, f.e, f.q, bytes.NewReader(absent), policy); err == nil {
 		t.Fatal("ignored cancellation")
+	}
+}
+
+func TestHybridCompetingEdges(t *testing.T) {
+	f := newRangeData(t, maltcid.IPA256, 512)
+	// At 240 both edges individually fit. The last saves 255 openings
+	// for one extra slot. Spending the allowance on the first saves only 16.
+	for _, tc := range []struct {
+		start, end, budget uint64
+		points             int
+	}{
+		{240, 511, 239, 16}, {240, 511, 240, 16}, {240, 511, 241, 0},
+		{1, 272, 240, 16},
+	} {
+		f.interval(tc.start, tc.end)
+		p := tree.RangePolicy{CanCommit: true, MaxExtraPositions: tc.budget}
+		if r := f.check(t, p); r.OpenedPositions != tc.points {
+			t.Fatalf("%+v: %d openings", tc, r.OpenedPositions)
+		}
+	}
+	// A short final leaf competes with a full-width first leaf.
+	f = newRangeData(t, maltcid.IPA256, 280)
+	f.interval(240, 279)
+	if r := f.check(t, tree.RangePolicy{CanCommit: true, MaxExtraPositions: 240}); r.OpenedPositions != 16 {
+		t.Fatal("tail geometry")
+	}
+	f.interval(254, 260)
+	if r := f.check(t, tree.RangePolicy{CanCommit: true, MaxExtraPositions: 254, CommitAt: 1}); r.OpenedPositions != 2 {
+		t.Fatal("CommitAt priority")
+	}
+}
+
+type observedVerifier struct {
+	*ipa.VerifierScheme
+	calls, zero int
+	cancel      context.CancelFunc
+}
+
+func (v *observedVerifier) VerifyIndex(c commitment.Value, index uint64, cell commitment.Cell, proof []byte) (bool, error) {
+	v.calls++
+	if index == 0 {
+		v.zero++
+	}
+	valid, err := v.VerifierScheme.VerifyIndex(c, index, cell, proof)
+	if v.cancel != nil {
+		v.cancel()
+	}
+	return valid, err
+}
+func observingEngine(t *testing.T) (*engine.Engine, *observedVerifier) {
+	t.Helper()
+	s, err := ipa.NewVerifierScheme()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := &observedVerifier{VerifierScheme: s}
+	reg := engine.NewRegistry()
+	if err := reg.Register(v); err != nil {
+		t.Fatal(err)
+	}
+	return engine.New(reg), v
+}
+func TestHybridCancelDuringTraversal(t *testing.T) {
+	f := newRangeData(t, maltcid.IPA256, 3)
+	label := []byte("child")
+	for range 3 {
+		st := engine.State{Descriptor: maltcid.RootDescriptor{Layout: maltcid.Map, DerivationProfile: uint8(derivation.SHA256), Profile: maltcid.IPA256}, Entries: []engine.Entry{{Label: label, Target: cid.MustParse(f.q.Root)}}}
+		root, err := f.e.Build(t.Context(), st, f.store)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.q.Root = root.String()
+		f.q.Steps = append(f.q.Steps, label)
+	}
+	p := tree.RangePolicy{}
+	raw := f.encode(t, p)
+	e, v := observingEngine(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	v.cancel = cancel
+	out, err := protocol.VerifyHybridRange(ctx, e, f.q, bytes.NewReader(raw), p)
+	if !errors.Is(err, context.Canceled) || v.calls != 1 || !reflect.DeepEqual(out, protocol.VerifiedRange{}) {
+		t.Fatal("cancellation", v.calls, err)
+	}
+}
+
+func TestRangeSharedMetadata(t *testing.T) {
+	f := newRangeData(t, maltcid.IPA256, 512)
+	f.interval(1, 9) // No selected content slot is zero.
+	r, err := authentication.Execute(t.Context(), f.e, f.q, f.store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := protocol.EncodeProofList(f.q, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, v := observingEngine(t)
+	out, err := protocol.VerifyProofList(e, f.q, bytes.NewReader(raw))
+	if err != nil || len(out.Segments) != 8 || v.zero != 1 || v.calls != 17 {
+		t.Fatal("stream", v.zero, v.calls, err)
+	}
+	v.calls, v.zero = 0, 0
+	if ok, err := authentication.Verify(e, f.q, r); err != nil || !ok || v.zero != 1 || v.calls != 17 {
+		t.Fatal("typed", v.zero, v.calls, err)
+	}
+	// A changed per-segment witness must not inherit the cached verification.
+	n := &r.Range.Segments[0].Proof.Nodes[0]
+	n.MetadataProof = bytes.Clone(n.MetadataProof)
+	n.MetadataProof[0] ^= 1
+	if ok, _ := authentication.Verify(e, f.q, r); ok {
+		t.Fatal("accepted modified metadata witness")
+	}
+	n.MetadataProof[0] ^= 1
+	n.Metadata = bytes.Clone(n.Metadata)
+	n.Metadata[8] ^= 1
+	if ok, _ := authentication.Verify(e, f.q, r); ok {
+		t.Fatal("accepted modified count")
 	}
 }

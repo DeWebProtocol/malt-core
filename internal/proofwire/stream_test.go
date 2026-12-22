@@ -17,7 +17,7 @@ func TestCIDMustConsumeItsFullEncoding(t *testing.T) {
 	// identity multihash with a zero-length digest and an extra byte
 	malformed := cid.NewCidV1(cid.Raw, mh.Multihash{0, 0, 1})
 	var s Stream
-	s.CID(malformed)
+	s.CID(malformed, 1)
 	if s.Err == nil {
 		t.Fatal("accepted trailing bytes inside a CID field")
 	}
@@ -63,7 +63,7 @@ func TestReaderCIDs(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := NewReader(iotest.OneByteReader(bytes.NewReader(raw)))
-		if got := s.CID(cid.Undef); !got.Equals(want) || s.Finish() != nil {
+		if got := s.CID(cid.Undef, 1); !got.Equals(want) || s.Finish() != nil {
 			t.Fatal(s.Err)
 		}
 	}
