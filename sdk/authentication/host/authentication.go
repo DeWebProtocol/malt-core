@@ -26,7 +26,7 @@ func (c *Computer) PrepareAuthentication(ctx context.Context, data []byte) ([]by
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(candidate)
+	return protocol.EncodeAuthenticationCandidate(candidate)
 }
 
 func (c *Computer) authenticationEngine() (*engine.Engine, error) {
@@ -52,7 +52,7 @@ func (c *Computer) UpdateAuthentication(ctx context.Context, baseJSON, stateJSON
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(candidate)
+	return protocol.EncodeAuthenticationCandidate(candidate)
 }
 
 func encodeAuthenticationHandle(h authentication.Handle) ([]byte, error) {
@@ -119,7 +119,7 @@ func (c *Computer) ExportAuthentication(ctx context.Context, handle string) ([]b
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(candidate)
+	return protocol.EncodeAuthenticationCandidate(candidate)
 }
 func (c *Computer) DiscardAuthentication(handle string) error {
 	if _, err := c.authenticationEngine(); err != nil {

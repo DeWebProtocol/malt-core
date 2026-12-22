@@ -81,13 +81,19 @@ Both dense and sparse List pages cover at most 65,536 positions. With an
 omitted end, the remaining interval must fit one page. The List count itself
 can exceed this limit. See the [ProofList budget](prooflist.md).
 
-JSON preflight checks array bounds before typed decoding. Each document has
-at most 2,097,152 array elements in total and a separate 96 MiB logical
-budget for decoded binary fields and array storage. Each array slot costs
-24 bytes, or 128 bytes for a binding result or proof node. Proof nodes are
-also capped at 131,072 per document. The schemas specify individual array
-limits, including 1,048,576 state entries or changes, 65,536 candidate nodes,
-4,096 cells per vector and 256 traversal results or steps.
+For List queries, callers can also negotiate [hybrid range evidence](hybrid-range.md)
+to share parent openings or reconstruct complete vectors locally.
+
+JSON preflight checks array bounds before typed decoding. A 96 MiB logical
+budget covers decoded binary fields and array storage. Charge 24 bytes per
+array slot, 48 for a candidate node and 128 for a binding result or proof
+node. Proof nodes are also capped at 131,073 per document. Bounds include
+1,048,576 state entries or changes, 4,096 cells per vector and 256 traversal
+results or steps. A complete candidate includes at least one node. Each
+vector must match its Root profile width. Empty cells still consume array storage. The aggregate
+budget limits one serialized materialization independently of the number
+of vectors in the underlying List. Host candidate exports check this budget
+and the separate 96 MiB wire limit.
 
 ## Encoding
 

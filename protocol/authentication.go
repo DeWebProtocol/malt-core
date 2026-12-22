@@ -9,6 +9,7 @@ import (
 
 	"github.com/dewebprotocol/malt-core/auth/tree"
 	"github.com/dewebprotocol/malt-core/engine"
+	"github.com/dewebprotocol/malt-core/internal/proofwire"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/traversal"
 	cid "github.com/ipfs/go-cid"
@@ -130,6 +131,39 @@ func DecodeAuthenticationVerification(data []byte) (AuthenticationVerification, 
 	}
 	return v, v.Request.Validate()
 }
+
+// EncodeAuthenticationCandidate applies the decoder's storage budget before
+// marshaling the materialization. A large List can still be queried by page.
+func EncodeAuthenticationCandidate(c AuthenticationCandidate) ([]byte, error) {
+	if err := c.Validate(); err != nil {
+		return nil, err
+	}
+	if len(c.State.Entries) > itemLimit("entries", reflect.TypeOf(c.State.Entries)) {
+		return nil, errors.New("invalid candidate arrays")
+	}
+	var budget proofwire.Budget
+	for _, entry := range c.State.Entries {
+		if err := budget.Reserve(0, arraySlotBytes+len(entry.Label)); err != nil {
+			return nil, err
+		}
+	}
+	for _, node := range c.Nodes {
+		if err := budget.Reserve(0, candidateNodeBytes+len(node.Reference)+arraySlotBytes*len(node.Cells)); err != nil {
+			return nil, err
+		}
+		for _, cell := range node.Cells {
+			if err := budget.Reserve(0, len(cell)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	raw, err := json.Marshal(c)
+	if len(raw) > MaxVerificationJSONBytes {
+		return nil, errors.New("candidate exceeds authentication JSON size limit")
+	}
+	return raw, err
+}
+
 func DecodeAuthenticationCandidate(data []byte) (AuthenticationCandidate, error) {
 	var v AuthenticationCandidate
 	if err := decodeAuthenticationJSON(data, &v); err != nil {
@@ -167,6 +201,18 @@ func (c AuthenticationCandidate) Validate() error {
 	}
 	if d != c.State.Descriptor {
 		return errors.New("candidate state descriptor differs from Root")
+	}
+	if len(c.Nodes) == 0 {
+		return errors.New("candidate contains no vectors")
+	}
+	profile, err := maltcid.Profile(d.Profile)
+	if err != nil {
+		return err
+	}
+	for _, node := range c.Nodes {
+		if len(node.Reference) == 0 || len(node.Cells) != profile.Slots {
+			return errors.New("invalid candidate vector reference or width")
+		}
 	}
 	if c.Previous != "" {
 		previous, err := cid.Decode(c.Previous)

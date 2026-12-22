@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	maxTraversalSteps = 256
-	maxJSONItems      = 1 << 21
+	maxTraversalSteps  = 256
+	arraySlotBytes     = 24
+	candidateNodeBytes = 48
 )
 
 // "nodes" denotes either a binding path or a complete materialization.
@@ -38,7 +39,8 @@ func itemLimit(name string, typ reflect.Type) int {
 		return 4096
 	case "nodes":
 		if typ == reflect.TypeFor[[]AuthenticationNode]() {
-			return 1 << 16
+			// The message budget limits materialization, independent of List geometry.
+			return MaxVerificationJSONBytes / candidateNodeBytes
 		}
 		return 256
 	}
@@ -84,7 +86,6 @@ func fieldsFor(t reflect.Type) map[string]jsonField {
 // typed decoding. Never build RawMessage copies of entire collections.
 type jsonCheck struct {
 	*json.Decoder
-	items  int
 	budget proofwire.Budget
 }
 
@@ -151,11 +152,32 @@ func (c *jsonCheck) value(name string, f jsonField, depth int) error {
 			if !isString || strings.ContainsAny(text, "\r\n") {
 				return errors.New("noncanonical base64 bytes")
 			}
-			data, err := base64.StdEncoding.Strict().DecodeString(text)
-			if err != nil {
-				return errors.New("noncanonical base64 bytes")
+			if len(text)%4 != 0 {
+				return errors.New("invalid base64 length")
 			}
-			return c.budget.Reserve(0, len(data))
+			n := base64.StdEncoding.DecodedLen(len(text))
+			if strings.HasSuffix(text, "==") {
+				n -= 2
+			} else if strings.HasSuffix(text, "=") {
+				n--
+			}
+			if err := c.budget.Reserve(0, n); err != nil {
+				return err
+			}
+			// Check complete quanta in bounded scratch space. Padding may
+			// occur only at the very end of the last chunk.
+			var scratch [768]byte
+			for len(text) > 0 {
+				size := min(len(text), 1024)
+				if size < len(text) && strings.Contains(text[:size], "=") {
+					return errors.New("invalid base64 padding")
+				}
+				if _, err := base64.StdEncoding.Strict().Decode(scratch[:], []byte(text[:size])); err != nil {
+					return errors.New("noncanonical base64 bytes")
+				}
+				text = text[size:]
+			}
+			return nil
 		}
 		if token != json.Delim('[') {
 			return errors.New("expected JSON array")
@@ -166,12 +188,13 @@ func (c *jsonCheck) value(name string, f jsonField, depth int) error {
 		}
 		item := jsonField{typ: t.Elem(), nullable: f.nullableItems}
 		for n := 0; c.More(); n++ {
-			if n >= limit || c.items >= maxJSONItems {
+			if n >= limit {
 				return errors.New("authentication array limit exceeded")
 			}
-			c.items++
-			nodes, cost := 0, 24 // minimum storage per collection slot
+			nodes, cost := 0, arraySlotBytes // minimum storage per collection slot
 			switch item.typ {
+			case reflect.TypeFor[AuthenticationNode]():
+				cost = candidateNodeBytes
 			case reflect.TypeFor[tree.NodeOpening]():
 				nodes, cost = 1, 0
 			case reflect.TypeFor[tree.Result]():

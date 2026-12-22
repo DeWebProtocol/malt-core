@@ -11,12 +11,11 @@ import (
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer/memory"
 	"github.com/dewebprotocol/malt-core/auth/commitment/ipa"
 	"github.com/dewebprotocol/malt-core/auth/coordinate"
+	"github.com/dewebprotocol/malt-core/auth/tree"
 	"github.com/dewebprotocol/malt-core/derivation"
 	"github.com/dewebprotocol/malt-core/engine"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/protocol"
-	"github.com/dewebprotocol/malt-core/sdk/authentication"
-	"github.com/dewebprotocol/malt-core/sdk/authentication/builtin"
 	cid "github.com/ipfs/go-cid"
 	mh "github.com/multiformats/go-multihash"
 )
@@ -91,23 +90,18 @@ func run() error {
 		Profile: protocol.AuthenticationPathProfile, Root: root.String(),
 		Operation: "range", Start: &firstIndex, End: &stopIndex,
 	}
-	response, err := authentication.Execute(ctx, prover, request, nodes)
-	if err != nil {
-		return err
-	}
-	wire, err := protocol.EncodeProofList(request, response)
+	// Both sides support Commit. No extra positions may be disclosed.
+	policy := tree.RangePolicy{CanCommit: true}
+	wire, err := protocol.ProveHybridRange(ctx, prover, request, nodes, policy)
 	if err != nil {
 		return err
 	}
 	fmt.Println("Prove: range evidence produced")
 
 	// 3. Verify the selected Root and index interval without node lookup.
-	verifier, err := builtin.NewVerifier(maltcid.IPA256)
-	if err != nil {
-		return err
-	}
-	// In a client, pass the response body directly as the reader.
-	result, err := protocol.VerifyProofList(verifier, request, bytes.NewReader(wire))
+	// The client needs the same public profile and no access to nodes.
+	verifier := engine.New(profiles)
+	result, err := protocol.VerifyHybridRange(ctx, verifier, request, bytes.NewReader(wire), policy)
 	if err != nil {
 		return err
 	}

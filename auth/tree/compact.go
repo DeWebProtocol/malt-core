@@ -102,6 +102,12 @@ func TransferBindingProof(s *proofwire.Stream, d maltcid.RootDescriptor, query S
 		if d.Layout == maltcid.List && len(cell) == 0 && pos.tail && slot-pos.base() == pos.used(profile.Slots)-1 {
 			return errors.New("List count extends past its last binding")
 		}
+		// Foreign Map leaves have already been charged by Blob.
+		if !(last && d.Layout == maltcid.Map && !target.Defined()) {
+			if err := s.Budget.Reserve(0, len(cell)); err != nil {
+				return err
+			}
+		}
 		node.Cell = cell
 		node.Proof, err = transferOpening(s, d.Profile, uint64(slot), cell, node.Proof)
 		if err != nil {
@@ -195,7 +201,7 @@ func terminalWitnessCell(s *proofwire.Stream, layout maltcid.Layout, label []byt
 }
 
 func transferOpening(s *proofwire.Stream, id maltcid.ProfileID, slot uint64, cell commitment.Cell, proof []byte) ([]byte, error) {
-	if err := s.Budget.Reserve(0, len(cell)+commitment.IndexProofSize(id)); err != nil {
+	if err := s.Budget.Reserve(0, commitment.IndexProofSize(id)); err != nil {
 		return nil, err
 	}
 	if s.Reading {

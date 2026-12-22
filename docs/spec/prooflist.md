@@ -21,19 +21,21 @@ Malformed input, failed checks and I/O errors return a zero answer and error.
 Check `AbsentStep` first. Otherwise `Resolved` is the authenticated traversal
 target. An undefined `Binding` for a binding query or an undefined CID in
 `Segments` denotes proven absence. Range metadata and segment CIDs cover the
-selected interval. Applications still verify payload bytes. See the
-[range example](../../examples/range/main.go).
+selected interval. Applications still verify payload bytes. The [range example](../../examples/range/main.go) demonstrates the
+separately negotiated [hybrid range format](hybrid-range.md).
 
 ## Resource budget
 
 A page contains at most 65,536 positions. A compact message has at most
-131,072 proof nodes and 96 MiB of logical expanded evidence in addition to
+131,073 proof nodes and 96 MiB of logical expanded evidence in addition to
 the wire size limit. Charge 128 bytes per binding result and per node, plus
 cell, expanded proof, metadata and metadata proof lengths. Count shared
 metadata at each use even when storage is reused. Range generation and
 typed range verification apply these bounds to the range. Budget charges
 are deterministic work limits. Actual heap usage depends on the runtime
-and verifier. Callers can enforce smaller transport and page limits.
+and verifier. The node limit admits two openings per position plus a
+metadata opening. Deeper paths, traversal prefixes or large fields can
+require smaller pages. Callers can enforce smaller transport and page limits.
 
 ## Wire order
 

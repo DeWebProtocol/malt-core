@@ -107,6 +107,63 @@ func TestAuthenticationCandidateNullCellsAndOptionalDefaults(t *testing.T) {
 	}
 }
 
+func TestCandidateRequiresProfileWidth(t *testing.T) {
+	for _, id := range []maltcid.ProfileID{maltcid.IPA256, maltcid.KZG4096} {
+		p, err := maltcid.Profile(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := maltcid.RootDescriptor{DerivationProfile: uint8(derivation.Direct), Layout: maltcid.List, Profile: id}
+		root, err := maltcid.NewRoot(d, make([]byte, p.CommitmentSize))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := protocol.AuthenticationCandidate{Profile: protocol.AuthenticationProfile, Root: root.String(), State: engine.State{Descriptor: d}}
+		for _, nodes := range [][]protocol.AuthenticationNode{
+			{},
+			{{Reference: []byte{1}, Cells: make([][]byte, 1)}},
+			{{Reference: []byte{1}, Cells: make([][]byte, p.Slots-1)}},
+			{{Reference: []byte{1}, Cells: make([][]byte, p.Slots+1)}},
+		} {
+			c.Nodes = nodes
+			if _, err := protocol.EncodeAuthenticationCandidate(c); err == nil {
+				t.Fatal("encoded invalid materialization")
+			}
+			raw, err := json.Marshal(c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := protocol.DecodeAuthenticationCandidate(raw); err == nil {
+				t.Fatal("decoded invalid materialization")
+			}
+		}
+	}
+}
+
+func TestCandidateMaterializationBudget(t *testing.T) {
+	d := maltcid.RootDescriptor{DerivationProfile: uint8(derivation.Direct), Layout: maltcid.List, Profile: maltcid.KZG4096}
+	root, err := maltcid.NewRoot(d, make([]byte, 48))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := protocol.AuthenticationCandidate{Profile: protocol.AuthenticationProfile, Root: root.String(), State: engine.State{Descriptor: d}}
+	node := protocol.AuthenticationNode{Reference: []byte{1}, Cells: make([][]byte, 4096)}
+	for range 512 {
+		c.Nodes = append(c.Nodes, node)
+	}
+	raw, err := protocol.EncodeAuthenticationCandidate(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := protocol.DecodeAuthenticationCandidate(raw); err != nil || len(got.Nodes) != 512 {
+		t.Fatal("candidate roundtrip", err)
+	}
+	c.Nodes = append(c.Nodes, c.Nodes...)
+	if _, err := protocol.EncodeAuthenticationCandidate(c); err == nil {
+		t.Fatal("encoded candidate beyond decoded storage budget")
+	}
+}
+
 // Check the Go field-shape annotations against the independently published
 // schemas. This prevents a new struct field or changed schema from silently
 // restoring decoder/schema differences. Semantic and cryptographic validation

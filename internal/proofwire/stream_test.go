@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"io"
 	"math"
+	"strings"
 	"testing"
 	"testing/iotest"
 
@@ -67,12 +68,28 @@ func TestReaderCIDs(t *testing.T) {
 		}
 	}
 }
+func TestOptionalCIDChecksCellBudgetBeforeDigest(t *testing.T) {
+	for _, header := range [][]byte{{1, cid.Raw, mh.SHA2_256, 32}, {mh.SHA2_256}} {
+		s := NewReader(bytes.NewReader(header))
+		cellSize := 1 + len(header) + 32
+		if len(header) == 1 {
+			cellSize++
+		} // CIDv0 also carries a digest length.
+		if err := s.Budget.Reserve(0, MaxBytes-cellSize+1); err != nil {
+			t.Fatal(err)
+		}
+		if s.OptionalCID(cid.Undef).Defined() || s.Err == nil || !strings.Contains(s.Err.Error(), "budget") {
+			t.Fatal("expected budget rejection before missing digest", s.Err)
+		}
+	}
+}
+
 func TestProofBudget(t *testing.T) {
 	var b Budget
-	if b.Reserve(1<<17, 0) != nil || b.Reserve(1, 0) == nil {
+	if b.Reserve(MaxNodes, 0) != nil || b.Reserve(1, 0) == nil {
 		t.Fatal("node limit")
 	}
-	if b.Reserve(0, MaxBytes-(128<<17)) != nil || b.Reserve(0, 1) == nil {
+	if b.Reserve(0, MaxBytes-128*MaxNodes) != nil || b.Reserve(0, 1) == nil {
 		t.Fatal("byte limit")
 	}
 }

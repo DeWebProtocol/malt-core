@@ -1,9 +1,11 @@
 package protocol
 
 import (
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -31,7 +33,7 @@ func TestJSONArrayLimitsBeforeTypedDecode(t *testing.T) {
 		{"results", reflect.TypeFor[[]tree.Result](), 256},
 		{"segments", reflect.TypeFor[[]tree.Result](), tree.MaxRangeSegments},
 		{"nodes", reflect.TypeFor[[]tree.NodeOpening](), 256},
-		{"nodes", reflect.TypeFor[[]AuthenticationNode](), 65536},
+		{"nodes", reflect.TypeFor[[]AuthenticationNode](), MaxVerificationJSONBytes / candidateNodeBytes},
 		{"cells", reflect.TypeFor[[][]byte](), 4096},
 		{"candidates", reflect.TypeFor[[]AuthenticationCandidate](), MaxAuthenticationBatchObjects},
 		{"changes", reflect.TypeFor[[]AuthenticationChange](), MaxAuthenticationChanges},
@@ -41,9 +43,23 @@ func TestJSONArrayLimitsBeforeTypedDecode(t *testing.T) {
 			t.Fatal(tc.name)
 		}
 	}
-	c := jsonCheck{Decoder: json.NewDecoder(strings.NewReader("[null]")), items: maxJSONItems}
+	c := jsonCheck{Decoder: json.NewDecoder(strings.NewReader("[null]"))}
+	if err := c.budget.Reserve(0, MaxVerificationJSONBytes); err != nil {
+		t.Fatal(err)
+	}
 	if err := c.value("cells", jsonField{typ: reflect.TypeFor[[][]byte](), nullableItems: true}, 0); err == nil {
 		t.Fatal("aggregate limit")
+	}
+}
+
+func TestPreflightBinaryBudget(t *testing.T) {
+	for _, s := range []string{strings.Repeat("AAAA", 256) + "YQ==", strings.Repeat("AAAA", 255) + "YQ==AAAA", "YQ==", "YWI="} {
+		c := jsonCheck{Decoder: json.NewDecoder(strings.NewReader(strconv.Quote(s)))}
+		err := c.value("", jsonField{typ: reflect.TypeFor[[]byte]()}, 0)
+		_, want := base64.StdEncoding.Strict().DecodeString(s)
+		if (err == nil) != (want == nil) {
+			t.Fatal(err, want)
+		}
 	}
 }
 
