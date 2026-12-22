@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -10,10 +11,11 @@ import (
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer/memory"
 	"github.com/dewebprotocol/malt-core/auth/commitment/ipa"
 	"github.com/dewebprotocol/malt-core/auth/coordinate"
+	"github.com/dewebprotocol/malt-core/auth/tree"
 	"github.com/dewebprotocol/malt-core/derivation"
 	"github.com/dewebprotocol/malt-core/engine"
 	"github.com/dewebprotocol/malt-core/maltcid"
-	"github.com/dewebprotocol/malt-core/sdk/authentication/builtin"
+	"github.com/dewebprotocol/malt-core/protocol"
 	cid "github.com/ipfs/go-cid"
 	mh "github.com/multiformats/go-multihash"
 )
@@ -84,19 +86,24 @@ func run() error {
 	// 2. Translate the application byte interval to Core element indices.
 	start, end := uint64(3), uint64(9)
 	firstIndex, stopIndex := start/geometry.ChunkSize, (end-1)/geometry.ChunkSize+1
-	result, err := prover.ProveRange(ctx, root, firstIndex, &stopIndex, nodes)
+	request := protocol.AuthenticationRequest{
+		Profile: protocol.AuthenticationPathProfile, Root: root.String(),
+		Operation: "range", Start: &firstIndex, End: &stopIndex,
+	}
+	// Both sides support Commit. No extra positions may be disclosed.
+	policy := tree.RangePolicy{CanCommit: true}
+	wire, err := protocol.ProveHybridRange(ctx, prover, request, nodes, policy)
 	if err != nil {
 		return err
 	}
 	fmt.Println("Prove: range evidence produced")
 
 	// 3. Verify the selected Root and index interval without node lookup.
-	verifier, err := builtin.NewVerifier(maltcid.IPA256)
+	// The client needs the same public profile and no access to nodes.
+	verifier := engine.New(profiles)
+	result, err := protocol.VerifyHybridRange(ctx, verifier, request, bytes.NewReader(wire), policy)
 	if err != nil {
 		return err
-	}
-	if ok, err := verifier.VerifyRange(root, firstIndex, &stopIndex, result); err != nil || !ok {
-		return fmt.Errorf("range verification: valid=%t, error=%v", ok, err)
 	}
 	fmt.Println("Verify: range evidence valid")
 
@@ -119,15 +126,15 @@ func run() error {
 	}
 	var assembled []byte
 	for offset, segment := range result.Segments {
-		body, found := payloads[segment.Target.String()]
+		body, found := payloads[segment.String()]
 		if !found {
 			return fmt.Errorf("segment payload is unavailable")
 		}
-		actual, err := segment.Target.Prefix().Sum(body)
+		actual, err := segment.Prefix().Sum(body)
 		if err != nil {
 			return err
 		}
-		if !actual.Equals(segment.Target) {
+		if !actual.Equals(segment) {
 			return fmt.Errorf("segment payload does not match authenticated CID")
 		}
 		index := firstIndex + uint64(offset)

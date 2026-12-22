@@ -8,6 +8,39 @@ decoding, call `authentication.Verify` with the original request before
 using a target, absence or count. The [logical query result](authentication-contracts.md)
 also has a JSON projection for SDKs and offline verification.
 
+## Streaming verification
+
+Call `protocol.VerifyProofList(engine, request, reader)` for an answer without
+retaining the evidence. Supply a reader bounded to exactly one response, with
+the application's own cancellation and deadline policy. The verifier checks
+each path step before following its target and checks the List count opening
+before consuming segments. The streaming and typed verifiers reuse the
+verified metadata opening for the same Root. A different typed witness
+still requires verification. The stream checks the reconstructed target
+cell size, including Map label framing, against the remaining expanded
+budget before reading the CID digest. It keeps the current binding proof, shared List
+metadata, and ordered output CIDs. No answer is returned until exact EOF.
+Malformed input, failed checks and I/O errors return a zero answer and error.
+
+Check `AbsentStep` first. Otherwise `Resolved` is the authenticated traversal
+target. An undefined `Binding` for a binding query or an undefined CID in
+`Segments` denotes proven absence. Range metadata and segment CIDs cover the
+selected interval. Applications still verify payload bytes. The [range example](../../examples/range/main.go) demonstrates the
+separately negotiated [hybrid range format](hybrid-range.md).
+
+## Resource budget
+
+A page contains at most 65,536 positions. A compact message has at most
+131,073 proof nodes and 96 MiB of logical expanded evidence in addition to
+the wire size limit. Charge 128 bytes per binding result and per node, plus
+cell, expanded proof, metadata and metadata proof lengths. Count shared
+metadata at each use even when storage is reused. Range generation and
+typed range verification apply these bounds to the range. Budget charges
+are deterministic work limits. Actual heap usage depends on the runtime
+and verifier. The node limit admits two openings per position plus a
+metadata opening. Deeper paths, traversal prefixes or large fields can
+require smaller pages. Callers can enforce smaller transport and page limits.
+
 ## Wire order
 
 An unsigned integer uses minimal unsigned LEB128. A blob contains its byte

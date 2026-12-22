@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"reflect"
 
+	"github.com/dewebprotocol/malt-core/auth/tree"
 	"github.com/dewebprotocol/malt-core/engine"
+	"github.com/dewebprotocol/malt-core/internal/proofwire"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/traversal"
 	cid "github.com/ipfs/go-cid"
@@ -46,7 +47,7 @@ func (q AuthenticationRequest) Validate() error {
 	if _, _, err := maltcid.ParseRoot(root); err != nil {
 		return err
 	}
-	if len(q.Steps) > 256 {
+	if len(q.Steps) > maxTraversalSteps {
 		return errors.New("too many traversal steps")
 	}
 	for _, step := range q.Steps {
@@ -73,6 +74,9 @@ func (q AuthenticationRequest) Validate() error {
 		}
 		if q.End != nil && *q.End < *q.Start {
 			return errors.New("inverted index range")
+		}
+		if q.End != nil && *q.End-*q.Start > tree.MaxRangeSegments {
+			return errors.New("List range exceeds page limit")
 		}
 	default:
 		return errors.New("unknown authentication operation")
@@ -127,6 +131,39 @@ func DecodeAuthenticationVerification(data []byte) (AuthenticationVerification, 
 	}
 	return v, v.Request.Validate()
 }
+
+// EncodeAuthenticationCandidate applies the decoder's storage budget before
+// marshaling the materialization. A large List can still be queried by page.
+func EncodeAuthenticationCandidate(c AuthenticationCandidate) ([]byte, error) {
+	if err := c.Validate(); err != nil {
+		return nil, err
+	}
+	if len(c.State.Entries) > itemLimit("entries", reflect.TypeOf(c.State.Entries)) {
+		return nil, errors.New("invalid candidate arrays")
+	}
+	var budget proofwire.Budget
+	for _, entry := range c.State.Entries {
+		if err := budget.Reserve(0, arraySlotBytes+len(entry.Label)); err != nil {
+			return nil, err
+		}
+	}
+	for _, node := range c.Nodes {
+		if err := budget.Reserve(0, candidateNodeBytes+len(node.Reference)+arraySlotBytes*len(node.Cells)); err != nil {
+			return nil, err
+		}
+		for _, cell := range node.Cells {
+			if err := budget.Reserve(0, len(cell)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	raw, err := json.Marshal(c)
+	if len(raw) > MaxVerificationJSONBytes {
+		return nil, errors.New("candidate exceeds authentication JSON size limit")
+	}
+	return raw, err
+}
+
 func DecodeAuthenticationCandidate(data []byte) (AuthenticationCandidate, error) {
 	var v AuthenticationCandidate
 	if err := decodeAuthenticationJSON(data, &v); err != nil {
@@ -141,57 +178,13 @@ func decodeAuthenticationJSON(data []byte, target any) error {
 	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
-	if err := uniqueJSON(decoder, 0); err != nil {
+	if err := checkAuthenticationJSON(decoder, reflect.TypeOf(target)); err != nil {
 		return err
 	}
 	if _, err := decoder.Token(); err != io.EOF {
 		return errors.New("trailing authentication JSON")
 	}
-	if err := exactAuthenticationFields(data, reflect.TypeOf(target)); err != nil {
-		return err
-	}
 	return decodeVerificationJSON(data, target)
-}
-func uniqueJSON(d *json.Decoder, depth int) error {
-	if depth > 256 {
-		return errors.New("JSON nesting exceeds limit")
-	}
-	token, err := d.Token()
-	if err != nil {
-		return err
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := make(map[string]bool)
-		for d.More() {
-			key, err := d.Token()
-			if err != nil {
-				return err
-			}
-			name, ok := key.(string)
-			if !ok || seen[name] {
-				return fmt.Errorf("invalid or duplicate JSON field %v", key)
-			}
-			seen[name] = true
-			if err := uniqueJSON(d, depth+1); err != nil {
-				return err
-			}
-		}
-	case '[':
-		for d.More() {
-			if err := uniqueJSON(d, depth+1); err != nil {
-				return err
-			}
-		}
-	default:
-		return errors.New("unexpected JSON delimiter")
-	}
-	_, err = d.Token()
-	return err
 }
 
 func (c AuthenticationCandidate) Validate() error {
@@ -208,6 +201,18 @@ func (c AuthenticationCandidate) Validate() error {
 	}
 	if d != c.State.Descriptor {
 		return errors.New("candidate state descriptor differs from Root")
+	}
+	if len(c.Nodes) == 0 {
+		return errors.New("candidate contains no vectors")
+	}
+	profile, err := maltcid.Profile(d.Profile)
+	if err != nil {
+		return err
+	}
+	for _, node := range c.Nodes {
+		if len(node.Reference) == 0 || len(node.Cells) != profile.Slots {
+			return errors.New("invalid candidate vector reference or width")
+		}
 	}
 	if c.Previous != "" {
 		previous, err := cid.Decode(c.Previous)

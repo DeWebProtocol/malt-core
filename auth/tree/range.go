@@ -1,19 +1,20 @@
 package tree
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"math"
 
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer"
 	"github.com/dewebprotocol/malt-core/auth/coordinate"
+	"github.com/dewebprotocol/malt-core/internal/proofwire"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	cid "github.com/ipfs/go-cid"
 )
 
-// A single sparse binding can address a huge interval. Page ranges that
-// expand empty cells while retaining the existing behavior for dense reads.
-const maxSparseRangeSegments = 65536
+// MaxRangeSegments limits work per page, independently of List capacity.
+const MaxRangeSegments = 1 << 16
 
 type RangeResult struct {
 	Metadata         Metadata `json:"metadata"`
@@ -65,10 +66,27 @@ func rangeBounds(meta Metadata, start uint64, end *uint64) (uint64, uint64, erro
 	if start > stop || stop > meta.Count {
 		return 0, 0, errors.New("index range is outside authenticated count")
 	}
+	if stop-start > MaxRangeSegments {
+		return 0, 0, errors.New("List range exceeds page limit")
+	}
 	if start == stop {
 		return 0, 0, nil
 	}
 	return start, stop - start, nil
+}
+
+func chargeResult(b *proofwire.Budget, r Result) error {
+	if err := b.Reserve(len(r.Proof.Nodes), 128); err != nil {
+		return err
+	}
+	for _, n := range r.Proof.Nodes {
+		for _, field := range [][]byte{n.Cell, n.Proof, n.Metadata, n.MetadataProof} {
+			if err := b.Reserve(0, len(field)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // ProveRange generates untrusted evidence for the ordered bindings in the
@@ -84,35 +102,75 @@ func (e *Engine) ProveRange(ctx context.Context, root cid.Cid, start uint64, end
 	if err != nil {
 		return RangeResult{}, err
 	}
+	var budget proofwire.Budget
+	if err := chargeResult(&budget, evidence); err != nil {
+		return RangeResult{}, err
+	}
 	result := RangeResult{Metadata: meta, MetadataEvidence: evidence, Segments: []Result{}}
 	for offset := uint64(0); offset < count; offset++ {
 		segment, err := e.prove(ctx, root, indexSelector(first+offset), work)
 		if err != nil {
 			return RangeResult{}, err
 		}
-		if !segment.Present && count > maxSparseRangeSegments {
-			return RangeResult{}, errors.New("range containing empty List positions exceeds 65536 segments; request smaller pages")
+		if err := chargeResult(&budget, segment); err != nil {
+			return RangeResult{}, err
 		}
 		result.Segments = append(result.Segments, segment)
 	}
 	return result, nil
 }
-func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result RangeResult) (bool, error) {
+
+// RangeVerifier checks individual List bindings under a single verified
+// metadata opening. The caller still checks interval coverage and framing.
+type RangeVerifier struct {
+	engine *Engine
+	root   cid.Cid
+	meta   Metadata
+	proof  []byte
+}
+
+// VerifyRangeMetadata authenticates the bounds proof before any segment.
+// An invalid proof produces no verifier.
+func (e *Engine) VerifyRangeMetadata(root cid.Cid, evidence Result) (*RangeVerifier, bool, error) {
 	d, _, err := maltcid.ParseRoot(root)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	if d.Layout != maltcid.List {
-		return false, errors.New("range requires List")
+		return nil, false, errors.New("range requires List")
 	}
-	valid, err := e.Verify(root, indexSelector(math.MaxUint64), result.MetadataEvidence)
+	valid, err := e.Verify(root, indexSelector(math.MaxUint64), evidence)
+	if err != nil || !valid {
+		return nil, false, err
+	}
+	meta, err := evidence.Proof.RootMetadata()
+	if err != nil {
+		return nil, false, err
+	}
+	return &RangeVerifier{engine: e, root: root, meta: meta, proof: bytes.Clone(evidence.Proof.Nodes[0].MetadataProof)}, true, nil
+}
+
+// VerifySegment authenticates one in-bounds index against the selected Root.
+func (v *RangeVerifier) VerifySegment(index uint64, segment Result) (bool, error) {
+	if v == nil || v.engine == nil || index >= v.meta.Count {
+		return false, errors.New("invalid range verifier or index")
+	}
+	return v.engine.verify(context.Background(), v.root, indexSelector(index), segment, v)
+}
+
+func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result RangeResult) (bool, error) {
+	if len(result.Segments) > MaxRangeSegments {
+		return false, errors.New("List range exceeds page limit")
+	}
+	var budget proofwire.Budget
+	if err := chargeResult(&budget, result.MetadataEvidence); err != nil {
+		return false, err
+	}
+	verifier, valid, err := e.VerifyRangeMetadata(root, result.MetadataEvidence)
 	if err != nil || !valid {
 		return valid, err
 	}
-	meta, err := parseMetadata(result.MetadataEvidence.Proof.Nodes[0].Metadata)
-	if err != nil {
-		return false, err
-	}
+	meta := verifier.meta
 	if result.Metadata != meta {
 		return false, nil
 	}
@@ -123,8 +181,13 @@ func (e *Engine) VerifyRange(root cid.Cid, start uint64, end *uint64, result Ran
 	if uint64(len(result.Segments)) != count {
 		return false, nil
 	}
+	for _, segment := range result.Segments {
+		if err := chargeResult(&budget, segment); err != nil {
+			return false, err
+		}
+	}
 	for offset, segment := range result.Segments {
-		valid, err := e.Verify(root, indexSelector(first+uint64(offset)), segment)
+		valid, err := verifier.VerifySegment(first+uint64(offset), segment)
 		if err != nil || !valid {
 			return valid, err
 		}

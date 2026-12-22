@@ -459,3 +459,42 @@ func TestIPAVerifyRejectsOutOfRangeStableIndex(t *testing.T) {
 		t.Fatalf("VerifyProof(out-of-range index) = %v, %v; want false, error", ok, err)
 	}
 }
+
+func TestSingleProofImmutableAndCanonical(t *testing.T) {
+	s, err := ipa.NewCommitterScheme(ipa.ProfileDirect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := []commitment.Cell{commitment.NewCell([]byte("value"))}
+	root, err := s.Commit(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value, proof, err := s.Prove(root, values, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := bytes.Clone(proof)
+	for i := 0; i < 2; i++ {
+		ok, err := s.VerifyIndex(root, 0, value, proof)
+		if err != nil || !ok || !bytes.Equal(original, proof) {
+			t.Fatal("VerifyIndex modified or rejected proof", err)
+		}
+		ok, err = s.VerifyProof(root, value, proof)
+		if err != nil || !ok || !bytes.Equal(original, proof) {
+			t.Fatal("VerifyProof modified or rejected proof", err)
+		}
+	}
+	// Use an out-of-range, non-palindromic scalar to catch mutation on failure.
+	for i := len(proof) - 36; i < len(proof)-4; i++ {
+		proof[i] = 0xff
+	}
+	proof[len(proof)-36] = 0xfe
+	original = bytes.Clone(proof)
+	if ok, err := s.VerifyIndex(root, 0, value, proof); ok || err == nil || !bytes.Equal(original, proof) {
+		t.Fatal("VerifyIndex scalar validation", err)
+	}
+	if ok, err := s.VerifyProof(root, value, proof); ok || err == nil || !bytes.Equal(original, proof) {
+		t.Fatal("VerifyProof scalar validation", err)
+	}
+}

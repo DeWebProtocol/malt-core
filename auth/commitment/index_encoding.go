@@ -34,6 +34,18 @@ func WitnessSize(profile maltcid.ProfileID) int {
 	}
 }
 
+// IndexProofSize counts the full primitive encoding after witness expansion.
+func IndexProofSize(profile maltcid.ProfileID) int {
+	switch profile {
+	case maltcid.KZG4096:
+		return 84
+	case maltcid.IPA256:
+		return 552
+	default:
+		return 0
+	}
+}
+
 // ExpandIndexWitness restores the primitive Prove/VerifyIndex encoding.
 func ExpandIndexWitness(profile maltcid.ProfileID, slot uint64, cell Cell, witness []byte) ([]byte, error) {
 	if len(witness) != WitnessSize(profile) {
@@ -46,14 +58,14 @@ func ExpandIndexWitness(profile maltcid.ProfileID, slot uint64, cell Cell, witne
 			return nil, errors.New("KZG slot out of range")
 		}
 		scalar := KZGCellScalar(cell)
-		proof = make([]byte, 0, 84)
+		proof = make([]byte, 0, IndexProofSize(profile))
 		proof = append(proof, witness...)
 		proof = append(proof, scalar[:]...)
 	case maltcid.IPA256:
 		if slot >= 256 {
 			return nil, errors.New("IPA slot out of range")
 		}
-		proof = make([]byte, 0, 552)
+		proof = make([]byte, 0, IndexProofSize(profile))
 		proof = binary.BigEndian.AppendUint32(proof, 8)
 		proof = append(proof, witness...)
 	default:

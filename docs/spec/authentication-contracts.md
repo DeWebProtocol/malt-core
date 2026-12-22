@@ -75,6 +75,26 @@ byte ranges. The optional payload consumes no element index.
 Authentication alone does not prove availability, freshness, or byte integrity
 of an arbitrary HTTP response.
 
+## Resource limits
+
+Both dense and sparse List pages cover at most 65,536 positions. With an
+omitted end, the remaining interval must fit one page. The List count itself
+can exceed this limit. See the [ProofList budget](prooflist.md).
+
+For List queries, callers can also negotiate [hybrid range evidence](hybrid-range.md)
+to share parent openings or reconstruct complete vectors locally.
+
+JSON preflight checks array bounds before typed decoding. A 96 MiB logical
+budget covers decoded binary fields and array storage. Charge 24 bytes per
+array slot, 48 for a candidate node and 128 for a binding result or proof
+node. Proof nodes are also capped at 131,073 per document. Bounds include
+1,048,576 state entries or changes, 4,096 cells per vector and 256 traversal
+results or steps. A complete candidate includes at least one node. Each
+vector must match its Root profile width. Empty cells still consume array storage. The aggregate
+budget limits one serialized materialization independently of the number
+of vectors in the underlying List. Host candidate exports check this budget
+and the separate 96 MiB wire limit.
+
 ## Encoding
 
 Decoders reject duplicate keys, non-exact field names, unknown fields, trailing

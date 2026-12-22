@@ -191,7 +191,9 @@ is:
 
 For the current 256-element vector, there are eight rounds and the proof is
 552 bytes. Verification requires the proof-carried index to equal the requested
-index.
+index. Single and batch decoders require a canonical scalar strictly below
+the field modulus. Verification leaves caller-owned proof bytes unchanged
+on success and failure.
 
 ### Current Batch Proof
 

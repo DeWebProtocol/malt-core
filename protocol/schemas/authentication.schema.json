@@ -181,6 +181,7 @@
         },
         "segments": {
           "type": "array",
+          "maxItems": 65536,
           "items": {
             "$ref": "#/$defs/binding"
           }
@@ -395,6 +396,7 @@
           "$ref": "#/$defs/descriptor"
         },
         "entries": {
+          "maxItems": 1048576,
           "type": [
             "array",
             "null"

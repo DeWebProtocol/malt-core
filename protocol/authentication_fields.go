@@ -1,110 +1,218 @@
 package protocol
 
 import (
-	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
+	"github.com/dewebprotocol/malt-core/auth/tree"
+	"github.com/dewebprotocol/malt-core/internal/proofwire"
 	cid "github.com/ipfs/go-cid"
 )
 
-// encoding/json matches struct fields case-insensitively and treats null as
-// absent for pointers. This profile requires exact names and present values.
-// Duplicate keys and nesting are bounded before this walk; cryptographic and
-// operation-specific checks run after it.
-// Non-omitempty fields are required unless schema:"optional" declares the
-// schema's default. Null values and null array items require explicit tags.
-// Schema conformance tests keep these annotations aligned with the wire contract
-// without changing Go's JSON output or adding a runtime schema interpreter.
-func exactAuthenticationFields(raw []byte, t reflect.Type) error {
-	return authenticationFields(raw, t, false, false)
+const (
+	maxTraversalSteps  = 256
+	arraySlotBytes     = 24
+	candidateNodeBytes = 48
+)
+
+// "nodes" denotes either a binding path or a complete materialization.
+func itemLimit(name string, typ reflect.Type) int {
+	switch name {
+	case "steps", "results":
+		return maxTraversalSteps
+	case "segments":
+		return tree.MaxRangeSegments
+	case "candidates":
+		return MaxAuthenticationBatchObjects
+	case "changes":
+		return MaxAuthenticationChanges
+	case "entries":
+		return 1 << 20
+	case "cells":
+		return 4096
+	case "nodes":
+		if typ == reflect.TypeFor[[]AuthenticationNode]() {
+			// The message budget limits materialization, independent of List geometry.
+			return MaxVerificationJSONBytes / candidateNodeBytes
+		}
+		return 256
+	}
+	return 0
 }
 
-func authenticationFields(raw []byte, t reflect.Type, nullable, nullableItems bool) error {
-	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
-		if nullable {
+type jsonField struct {
+	typ                                        reflect.Type
+	optional, nullable, nullableItems, decimal bool
+}
+
+var fieldCache sync.Map // reflect.Type -> map[string]jsonField
+
+func fieldsFor(t reflect.Type) map[string]jsonField {
+	if v, ok := fieldCache.Load(t); ok {
+		return v.(map[string]jsonField)
+	}
+	fields := make(map[string]jsonField)
+	if t == reflect.TypeFor[cid.Cid]() {
+		fields["/"] = jsonField{typ: reflect.TypeFor[string]()}
+	} else {
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			tags := strings.Split(f.Tag.Get("json"), ",")
+			if tags[0] == "" || tags[0] == "-" {
+				continue
+			}
+			opts := strings.Split(f.Tag.Get("schema"), ",")
+			fields[tags[0]] = jsonField{
+				typ:           f.Type,
+				optional:      slices.Contains(tags[1:], "omitempty") || slices.Contains(opts, "optional"),
+				nullable:      slices.Contains(opts, "nullable"),
+				nullableItems: slices.Contains(opts, "nullable-items"),
+				decimal:       slices.Contains(tags[1:], "string"),
+			}
+		}
+	}
+	fieldCache.Store(t, fields)
+	return fields
+}
+
+// Check exact names, duplicates, cardinalities and scalar encodings before
+// typed decoding. Never build RawMessage copies of entire collections.
+type jsonCheck struct {
+	*json.Decoder
+	budget proofwire.Budget
+}
+
+func checkAuthenticationJSON(d *json.Decoder, t reflect.Type) error {
+	c := jsonCheck{Decoder: d}
+	return c.value("", jsonField{typ: t}, 0)
+}
+
+func (c *jsonCheck) value(name string, f jsonField, depth int) error {
+	if depth > 256 {
+		return errors.New("JSON nesting exceeds limit")
+	}
+	token, err := c.Token()
+	if err != nil {
+		return err
+	}
+	if token == nil {
+		if f.nullable {
 			return nil
 		}
-		return fmt.Errorf("null authentication field")
+		return errors.New("null authentication field")
 	}
+	t := f.typ
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
-	if t == reflect.TypeFor[cid.Cid]() {
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return err
+	text, isString := token.(string)
+	if f.decimal {
+		n, err := strconv.ParseUint(text, 10, 64)
+		if err != nil || strconv.FormatUint(n, 10) != text {
+			return errors.New("noncanonical uint64")
 		}
-		if len(obj) != 1 || obj["/"] == nil {
-			return fmt.Errorf("CID requires only / field")
-		}
-		var value string
-		return json.Unmarshal(obj["/"], &value)
+		return nil
 	}
 	switch t.Kind() {
 	case reflect.Struct:
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return err
+		if token != json.Delim('{') {
+			return errors.New("expected JSON object")
 		}
-		fields := map[string]reflect.StructField{}
-		for i := 0; i < t.NumField(); i++ {
-			field := t.Field(i)
-			jsonOptions := strings.Split(field.Tag.Get("json"), ",")
-			name := jsonOptions[0]
-			if name != "" && name != "-" {
-				fields[name] = field
-				if !slices.Contains(jsonOptions[1:], "omitempty") &&
-					!slices.Contains(strings.Split(field.Tag.Get("schema"), ","), "optional") && obj[name] == nil {
-					return fmt.Errorf("missing authentication field %q", name)
-				}
+		fields := fieldsFor(t)
+		seen := make(map[string]bool)
+		for c.More() {
+			key, err := c.Token()
+			if err != nil {
+				return err
+			}
+			k, ok := key.(string)
+			field, known := fields[k]
+			if !ok || !known || seen[k] {
+				return errors.New("unknown or duplicate authentication field")
+			}
+			seen[k] = true
+			if err := c.value(k, field, depth+1); err != nil {
+				return fmt.Errorf("%s: %w", k, err)
 			}
 		}
-		for name, value := range obj {
-			field, ok := fields[name]
-			if !ok {
-				return fmt.Errorf("unknown authentication field %q", name)
-			}
-			options := strings.Split(field.Tag.Get("schema"), ",")
-			if slices.Contains(strings.Split(field.Tag.Get("json"), ",")[1:], "string") {
-				var text string
-				if err := json.Unmarshal(value, &text); err != nil {
-					return err
-				}
-				n, err := strconv.ParseUint(text, 10, 64)
-				if err != nil || strconv.FormatUint(n, 10) != text {
-					return fmt.Errorf("noncanonical uint64 field %q", name)
-				}
-			} else if err := authenticationFields(value, field.Type, slices.Contains(options, "nullable"), slices.Contains(options, "nullable-items")); err != nil {
-				return fmt.Errorf("%s: %w", name, err)
+		for k, field := range fields {
+			if !field.optional && !seen[k] {
+				return fmt.Errorf("missing authentication field %q", k)
 			}
 		}
 	case reflect.Slice:
 		if t.Elem().Kind() == reflect.Uint8 {
-			var text string
-			if err := json.Unmarshal(raw, &text); err != nil {
+			if !isString || strings.ContainsAny(text, "\r\n") {
+				return errors.New("noncanonical base64 bytes")
+			}
+			if len(text)%4 != 0 {
+				return errors.New("invalid base64 length")
+			}
+			n := base64.StdEncoding.DecodedLen(len(text))
+			if strings.HasSuffix(text, "==") {
+				n -= 2
+			} else if strings.HasSuffix(text, "=") {
+				n--
+			}
+			if err := c.budget.Reserve(0, n); err != nil {
 				return err
 			}
-			decoded, err := base64.StdEncoding.Strict().DecodeString(text)
-			if err != nil || base64.StdEncoding.EncodeToString(decoded) != text {
-				return fmt.Errorf("noncanonical base64 bytes")
+			// Check complete quanta in bounded scratch space. Padding may
+			// occur only at the very end of the last chunk.
+			var scratch [768]byte
+			for len(text) > 0 {
+				size := min(len(text), 1024)
+				if size < len(text) && strings.Contains(text[:size], "=") {
+					return errors.New("invalid base64 padding")
+				}
+				if _, err := base64.StdEncoding.Strict().Decode(scratch[:], []byte(text[:size])); err != nil {
+					return errors.New("noncanonical base64 bytes")
+				}
+				text = text[size:]
 			}
 			return nil
 		}
-		var values []json.RawMessage
-		if err := json.Unmarshal(raw, &values); err != nil {
-			return err
+		if token != json.Delim('[') {
+			return errors.New("expected JSON array")
 		}
-		for _, value := range values {
-			if err := authenticationFields(value, t.Elem(), nullableItems, false); err != nil {
+		limit := itemLimit(name, t)
+		if limit == 0 {
+			return errors.New("missing authentication array limit")
+		}
+		item := jsonField{typ: t.Elem(), nullable: f.nullableItems}
+		for n := 0; c.More(); n++ {
+			if n >= limit {
+				return errors.New("authentication array limit exceeded")
+			}
+			nodes, cost := 0, arraySlotBytes // minimum storage per collection slot
+			switch item.typ {
+			case reflect.TypeFor[AuthenticationNode]():
+				cost = candidateNodeBytes
+			case reflect.TypeFor[tree.NodeOpening]():
+				nodes, cost = 1, 0
+			case reflect.TypeFor[tree.Result]():
+				cost = 128
+			}
+			if err := c.budget.Reserve(nodes, cost); err != nil {
+				return err
+			}
+			if err := c.value("", item, depth+1); err != nil {
 				return err
 			}
 		}
+	default:
+		if _, ok := token.(json.Delim); ok {
+			return errors.New("unexpected JSON container")
+		}
+		return nil // encoding/json checks the primitive type and width.
 	}
-	return nil
+	_, err = c.Token()
+	return err
 }

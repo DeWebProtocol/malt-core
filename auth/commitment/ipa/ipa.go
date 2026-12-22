@@ -512,7 +512,11 @@ func (s *VerifierScheme) deserializeProof(data []byte) (*ipa.IPAProof, uint64, e
 		offset += 32
 	}
 
-	proof.A_scalar.SetBytesLE(data[offset : offset+32])
+	// Both little-endian setters reverse their input in place.
+	scalar := [32]byte(data[offset : offset+32])
+	if _, err := proof.A_scalar.SetBytesLECanonical(scalar[:]); err != nil {
+		return nil, 0, fmt.Errorf("invalid IPA scalar: %w", err)
+	}
 	offset += 32
 
 	index := uint64(binary.BigEndian.Uint32(data[offset : offset+4]))
