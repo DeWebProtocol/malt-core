@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/dewebprotocol/malt-core/internal/authwork"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	cid "github.com/ipfs/go-cid"
 )
@@ -40,13 +41,13 @@ type AuthenticationReceipt struct {
 	DurableBoundary string `json:"durable_boundary"`
 }
 
-func authenticationRoot(raw string) error {
+func authenticationRoot(raw string) (cid.Cid, error) {
 	value, err := cid.Decode(raw)
 	if err != nil || value.String() != raw {
-		return errors.New("expected a canonical Root CID")
+		return cid.Undef, errors.New("expected a canonical Root CID")
 	}
 	_, _, err = maltcid.ParseRoot(value)
-	return err
+	return value, err
 }
 
 func (b AuthenticationBatch) Validate() error {
@@ -61,46 +62,50 @@ func (b AuthenticationBatch) Validate() error {
 			return errors.New("invalid transaction ID")
 		}
 	}
-	if err := authenticationRoot(b.Base); err != nil {
+	if _, err := authenticationRoot(b.Base); err != nil {
 		return fmt.Errorf("batch base: %w", err)
 	}
-	if err := authenticationRoot(b.Root); err != nil {
+	if _, err := authenticationRoot(b.Root); err != nil {
 		return fmt.Errorf("batch Root: %w", err)
 	}
 	if len(b.Candidates) == 0 || len(b.Candidates) > MaxAuthenticationBatchObjects {
 		return errors.New("authentication batch object count is outside bounds")
 	}
-	positions := make(map[string]int, len(b.Candidates))
+	// Compare canonical CIDs directly. Formatting every binding as a
+	// multibase string would allocate even when it names no candidate.
+	positions := make(map[cid.Cid]int, len(b.Candidates))
+	previous := make([]cid.Cid, len(b.Candidates))
 	for i, c := range b.Candidates {
 		if err := c.Validate(); err != nil {
 			return fmt.Errorf("candidate %d: %w", i, err)
 		}
-		if err := authenticationRoot(c.Root); err != nil {
+		root, err := authenticationRoot(c.Root)
+		if err != nil {
 			return fmt.Errorf("candidate %d Root: %w", i, err)
 		}
 		if c.Previous != "" {
-			if err := authenticationRoot(c.Previous); err != nil {
+			if previous[i], err = authenticationRoot(c.Previous); err != nil {
 				return fmt.Errorf("candidate %d previous: %w", i, err)
 			}
 		}
-		if _, ok := positions[c.Root]; ok {
+		if _, ok := positions[root]; ok {
 			return errors.New("duplicate authentication candidate Root")
 		}
-		positions[c.Root] = i
+		positions[root] = i
 	}
 	if b.Candidates[len(b.Candidates)-1].Root != b.Root {
 		return errors.New("final candidate must be the selected batch Root")
 	}
 	for i, c := range b.Candidates {
-		if j, ok := positions[c.Previous]; ok && j >= i {
+		if j, ok := positions[previous[i]]; ok && j >= i {
 			return errors.New("authentication candidates must follow their lineage bases")
 		}
 		for _, entry := range c.State.Entries {
-			if j, ok := positions[entry.Target.String()]; ok && j >= i {
+			if j, ok := positions[entry.Target]; ok && j >= i {
 				return errors.New("authentication candidates must precede their parents")
 			}
 		}
-		if j, ok := positions[c.State.PayloadCID.String()]; ok && j >= i {
+		if j, ok := positions[c.State.PayloadCID]; ok && j >= i {
 			return errors.New("authentication payload candidates must precede their parents")
 		}
 	}
@@ -148,4 +153,67 @@ func DecodeAuthenticationReceipt(data []byte) (AuthenticationReceipt, error) {
 	var r AuthenticationReceipt
 	err := decodeAuthenticationJSON(data, &r)
 	return r, err
+}
+
+// decodeHostBatch checks shape and decoded storage after the caller has
+// charged all wire inputs. Digest or receipt validation checks dependencies
+// exactly once before the batch can leave the operation.
+func decodeHostBatch(data []byte, budget *authwork.Budget) (AuthenticationBatch, error) {
+	var b AuthenticationBatch
+	if err := decodeAuthenticationJSON(data, &b); err != nil {
+		return b, err
+	}
+	for _, c := range b.Candidates {
+		if err := budget.State(c.State); err != nil {
+			return b, err
+		}
+		for _, n := range c.Nodes {
+			if err := budget.Vector(n.Reference, n.Cells); err != nil {
+				return b, err
+			}
+		}
+	}
+	return b, nil
+}
+
+// DecodeAuthenticationBatchWithDigest returns the normalized digest of a
+// structurally valid, host-budgeted batch. It does not verify materializations.
+func DecodeAuthenticationBatchWithDigest(data []byte) (AuthenticationBatch, string, error) {
+	var budget authwork.Budget
+	if err := budget.Input(data); err != nil {
+		return AuthenticationBatch{}, "", err
+	}
+	b, err := decodeHostBatch(data, &budget)
+	if err != nil {
+		return AuthenticationBatch{}, "", err
+	}
+	digest, err := b.Digest()
+	if err != nil {
+		return AuthenticationBatch{}, "", err
+	}
+	return b, digest, nil
+}
+
+// ValidateAuthenticationReceiptJSON checks a receipt against the normalized
+// batch under a single combined host budget. It returns the acknowledged Root.
+func ValidateAuthenticationReceiptJSON(batchJSON, receiptJSON []byte) (string, error) {
+	var budget authwork.Budget
+	if err := budget.Input(batchJSON); err != nil {
+		return "", err
+	}
+	if err := budget.Input(receiptJSON); err != nil {
+		return "", err
+	}
+	r, err := DecodeAuthenticationReceipt(receiptJSON)
+	if err != nil {
+		return "", err
+	}
+	b, err := decodeHostBatch(batchJSON, &budget)
+	if err != nil {
+		return "", err
+	}
+	if err := r.Validate(b); err != nil {
+		return "", err
+	}
+	return b.Root, nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/dewebprotocol/malt-core/auth/commitment"
 	"github.com/dewebprotocol/malt-core/auth/commitment/ipa"
+	"github.com/dewebprotocol/malt-core/auth/commitment/kzg"
 	"github.com/dewebprotocol/malt-core/auth/coordinate"
 	"github.com/dewebprotocol/malt-core/derivation"
 	"github.com/dewebprotocol/malt-core/engine"
@@ -17,15 +18,18 @@ import (
 )
 
 type observedCommitter struct {
-	*ipa.Scheme
+	commitment.Backend
+	id      maltcid.ProfileID
 	observe func()
 }
+
+func (c *observedCommitter) ProfileID() maltcid.ProfileID { return c.id }
 
 func (c *observedCommitter) Commit(cells []commitment.Cell) (commitment.Value, error) {
 	if c.observe != nil {
 		c.observe()
 	}
-	return c.Scheme.Commit(cells)
+	return c.Backend.Commit(cells)
 }
 
 func sessionFixture(t *testing.T) (*engine.Engine, *observedCommitter, engine.State) {
@@ -34,7 +38,7 @@ func sessionFixture(t *testing.T) (*engine.Engine, *observedCommitter, engine.St
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := &observedCommitter{Scheme: scheme}
+	c := &observedCommitter{Backend: scheme, id: maltcid.IPA256}
 	profiles := engine.NewRegistry()
 	if err := profiles.Register(c); err != nil {
 		t.Fatal(err)
@@ -230,5 +234,60 @@ func TestSessionPromotesAcrossListLevels(t *testing.T) {
 		if err != nil || !next.Root.Equals(want.Root()) {
 			t.Fatalf("promotion at exact quota: %v", err)
 		}
+	}
+}
+
+func TestSessionReservesDeepListGrowth(t *testing.T) {
+	for _, id := range []maltcid.ProfileID{maltcid.IPA256, maltcid.KZG4096} {
+		t.Run(fmt.Sprint(id), func(t *testing.T) {
+			var backend commitment.Backend
+			var err error
+			if id == maltcid.IPA256 {
+				backend, err = ipa.NewCommitterScheme(ipa.ProfileDirect)
+			} else {
+				backend, err = kzg.NewScheme()
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := 0
+			registry := engine.NewRegistry()
+			if err := registry.Register(&observedCommitter{Backend: backend, id: id, observe: func() { calls++ }}); err != nil {
+				t.Fatal(err)
+			}
+			e := engine.New(registry)
+			ctx := t.Context()
+			state := engine.State{Descriptor: maltcid.RootDescriptor{Layout: maltcid.List, Profile: id, DerivationProfile: uint8(derivation.Direct)}}
+			base, err := authentication.BuildWriter(ctx, e, state)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Each branch has a long chain with only child zero. None of
+			// these pages can be discarded while growing an empty List.
+			var delta authentication.Delta
+			for i := uint64(1); i <= 4; i++ {
+				delta.Changes = append(delta.Changes, engine.Change{Label: coordinate.EncodeIndex(i << 60), After: cid.MustParse("bafkqaaa")})
+			}
+			want, err := base.Apply(ctx, delta)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, room := range []uint64{4*base.StateCharge() + 4096, want.StateCharge()} {
+				s := sessionWithLimit(t, e, base.StateCharge()+room)
+				h, err := s.Build(ctx, state)
+				if err != nil {
+					t.Fatal(err)
+				}
+				calls = 0
+				got, err := s.Apply(ctx, h.ID, delta)
+				if room == want.StateCharge() {
+					if err != nil || !got.Root.Equals(want.Root()) {
+						t.Fatalf("exact quota: %v", err)
+					}
+				} else if err == nil || calls > 4 {
+					t.Fatalf("insufficient quota: %d commitments, %v", calls, err)
+				}
+			}
+		})
 	}
 }

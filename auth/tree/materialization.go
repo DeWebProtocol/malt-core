@@ -140,10 +140,9 @@ func (w *Workspace) putComputed(ctx context.Context, ref maltcid.NodeRef, cells 
 
 // reserveVector runs bottom-up. A fresh build keeps every emitted vector.
 // Edits can share old descendants and promote a provisional List page to
-// the root. An internal page containing only child zero can disappear
-// during promotion. Keep its subtree charge for its parent, but do not
-// reserve it independently until we know that the page survives.
-func (b *builder) reserveVector(w *Workspace, cells []commitment.Cell, editing bool) (uint64, error) {
+// the root. Only a shrinking List's leftmost chain can lose a level.
+// Track its provisional charge for the parent even if the page disappears.
+func (b *builder) reserveVector(w *Workspace, cells []commitment.Cell, editing, mayPromote bool) (uint64, error) {
 	own := materializer.NodeCharge(b.profile.CommitmentSize, cells)
 	if !editing {
 		b.created = addCharge(b.created, own)
@@ -177,7 +176,7 @@ func (b *builder) reserveVector(w *Workspace, cells []commitment.Cell, editing b
 			// The final root already includes every surviving page.
 			return total, w.reserve(total)
 		case childNode:
-			if childCount == 1 {
+			if mayPromote && childCount == 1 {
 				return total, nil
 			}
 		}

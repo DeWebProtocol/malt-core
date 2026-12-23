@@ -83,7 +83,7 @@ func (e *Engine) Truncate(ctx context.Context, root cid.Cid, count uint64, sourc
 	pos := listRootGeometry(meta.Count, len(cells))
 	b := u.builder
 	b.out = u
-	if err := u.cutList(&b, ref, cells, pos, count); err != nil {
+	if err := u.cutList(&b, ref, cells, pos, count, true); err != nil {
 		return cid.Undef, err
 	}
 	ref, err = u.finishList(&b, ref, cells, pos, meta, true)
@@ -94,7 +94,7 @@ func (e *Engine) Truncate(ctx context.Context, root cid.Cid, count uint64, sourc
 }
 
 // Only one boundary subtree can be partly retained by a suffix cut.
-func (u *nodeEdit) cutList(b *builder, ref maltcid.NodeRef, cells []commitment.Cell, pos listGeometry, keep uint64) error {
+func (u *nodeEdit) cutList(b *builder, ref maltcid.NodeRef, cells []commitment.Cell, pos listGeometry, keep uint64, leftmost bool) error {
 	if keep == 0 {
 		clear(cells[pos.base():])
 		return nil
@@ -112,10 +112,11 @@ func (u *nodeEdit) cutList(b *builder, ref maltcid.NodeRef, cells []commitment.C
 	if err != nil {
 		return err
 	}
-	if err := u.cutList(b, child, previous, childPos, keep-start); err != nil {
+	leftmost = leftmost && start == 0
+	if err := u.cutList(b, child, previous, childPos, keep-start, leftmost); err != nil {
 		return err
 	}
-	cells[slot], err = storeListChild(b, previous)
+	cells[slot], err = storeListChild(b, previous, leftmost)
 	return err
 }
 
@@ -150,12 +151,14 @@ func (u *nodeEdit) applyList(ref maltcid.NodeRef, meta Metadata, items []coordin
 	sort.Slice(items, func(i, j int) bool { return items[i].key.Index < items[j].key.Index })
 	old := listRootGeometry(meta.Count, u.profile.Slots)
 	recount := false
+	var highestWrite uint64
 	for _, item := range items {
 		if item.key.Index == math.MaxUint64 {
 			return maltcid.NodeRef{}, errors.New("List length overflows uint64")
 		}
 		if item.after.Defined() {
-			meta.Count = max(meta.Count, item.key.Index+1)
+			highestWrite = item.key.Index + 1
+			meta.Count = max(meta.Count, highestWrite)
 		} else if item.key.Index >= old.count {
 			return maltcid.NodeRef{}, errors.New("old target does not match authenticated state")
 		} else if item.key.Index+1 == old.count {
@@ -165,14 +168,21 @@ func (u *nodeEdit) applyList(ref maltcid.NodeRef, meta Metadata, items []coordin
 	next := listRootGeometry(meta.Count, u.profile.Slots)
 	b := u.builder
 	b.out = u
-	cells, err := u.editListCells(&b, ref, old, next, 0, items)
+	// A write fixes a lower bound on the final height even when the old
+	// tail was removed. Otherwise only recounting can lower the height.
+	recount = recount && next.count == old.count
+	minHeight := next.height
+	if recount {
+		minHeight = listRootGeometry(highestWrite, u.profile.Slots).height
+	}
+	cells, err := u.editListCells(&b, ref, old, next, 0, items, minHeight)
 	if err != nil {
 		return maltcid.NodeRef{}, err
 	}
-	return u.finishList(&b, ref, cells, next, meta, recount && next.count == old.count)
+	return u.finishList(&b, ref, cells, next, meta, recount)
 }
 
-func (u *nodeEdit) editListCells(b *builder, ref maltcid.NodeRef, old, next listGeometry, offset uint64, items []coordinateChange) ([]commitment.Cell, error) {
+func (u *nodeEdit) editListCells(b *builder, ref maltcid.NodeRef, old, next listGeometry, offset uint64, items []coordinateChange, minHeight uint) ([]commitment.Cell, error) {
 	if err := u.ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -232,11 +242,11 @@ func (u *nodeEdit) editListCells(b *builder, ref maltcid.NodeRef, old, next list
 			}
 		}
 		childPos, start := next.child(digit, slots)
-		updated, err := u.editListCells(b, childRef, prior, childPos, offset+start, items[:n])
+		updated, err := u.editListCells(b, childRef, prior, childPos, offset+start, items[:n], minHeight)
 		if err != nil {
 			return nil, err
 		}
-		cells[slot], err = storeListChild(b, updated)
+		cells[slot], err = storeListChild(b, updated, offset+start == 0 && childPos.height > minHeight)
 		if err != nil {
 			return nil, err
 		}
@@ -246,10 +256,10 @@ func (u *nodeEdit) editListCells(b *builder, ref maltcid.NodeRef, old, next list
 }
 
 // An unoccupied interval is committed directly as the parent's zero scalar.
-func storeListChild(b *builder, cells []commitment.Cell) (commitment.Cell, error) {
+func storeListChild(b *builder, cells []commitment.Cell, mayPromote bool) (commitment.Cell, error) {
 	for _, cell := range cells {
 		if len(cell) != 0 {
-			ref, err := b.commit(cells)
+			ref, err := b.commitVector(cells, mayPromote)
 			if err != nil {
 				return nil, err
 			}

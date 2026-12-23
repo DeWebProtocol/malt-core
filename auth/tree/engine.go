@@ -237,6 +237,10 @@ type builder struct {
 }
 
 func (b *builder) commit(cells []commitment.Cell) (maltcid.NodeRef, error) {
+	return b.commitVector(cells, false)
+}
+
+func (b *builder) commitVector(cells []commitment.Cell, mayPromote bool) (maltcid.NodeRef, error) {
 	if err := b.ctx.Err(); err != nil {
 		return maltcid.NodeRef{}, err
 	}
@@ -256,7 +260,7 @@ func (b *builder) commit(cells []commitment.Cell) (maltcid.NodeRef, error) {
 	var charge uint64
 	if work != nil && work.reserve != nil {
 		var err error
-		charge, err = b.reserveVector(work, cells, editing)
+		charge, err = b.reserveVector(work, cells, editing, mayPromote)
 		if err != nil {
 			return maltcid.NodeRef{}, err
 		}

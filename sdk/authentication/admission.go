@@ -23,6 +23,12 @@ func candidateCharge(ctx context.Context, c protocol.AuthenticationCandidate, li
 	if err := c.Validate(); err != nil {
 		return 0, err
 	}
+	return checkedCandidateCharge(ctx, c, limit)
+}
+
+// checkedCandidateCharge is called only after the candidate shape has
+// been validated, individually or as part of a complete batch.
+func checkedCandidateCharge(ctx context.Context, c protocol.AuthenticationCandidate, limit uint64) (uint64, error) {
 	root, err := cid.Decode(c.Root)
 	if err != nil {
 		return 0, err

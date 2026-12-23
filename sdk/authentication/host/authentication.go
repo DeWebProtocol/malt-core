@@ -23,7 +23,7 @@ func (c *Computer) PrepareAuthentication(ctx context.Context, data []byte) ([]by
 	if err != nil {
 		return nil, err
 	}
-	if err := chargeState(&budget, state); err != nil {
+	if err := budget.State(state); err != nil {
 		return nil, err
 	}
 	e, err := c.authenticationEngine()
@@ -66,7 +66,7 @@ func (c *Computer) UpdateAuthentication(ctx context.Context, baseJSON, stateJSON
 	if err != nil {
 		return nil, err
 	}
-	if err := chargeState(&budget, state); err != nil {
+	if err := budget.State(state); err != nil {
 		return nil, err
 	}
 	candidate, err := authentication.PrepareUpdate(ctx, e, base, state)
@@ -91,7 +91,7 @@ func (c *Computer) CreateAuthentication(ctx context.Context, data []byte) ([]byt
 	if err != nil {
 		return nil, err
 	}
-	if err := chargeState(&budget, state); err != nil {
+	if err := budget.State(state); err != nil {
 		return nil, err
 	}
 	if _, err := c.authenticationEngine(); err != nil {

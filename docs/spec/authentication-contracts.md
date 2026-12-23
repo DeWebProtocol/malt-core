@@ -121,8 +121,15 @@ charge excludes temporary nodes. Defaults are 64 handles and 64 MiB in total.
 Clearing a session invalidates pending work. Discarding a base invalidates
 pending edits of that handle. Reservations are released on exit.
 
-Batch digests stream the same normalized JSON bytes
-in field order, including the original null and empty field distinctions.
+List edits reserve permanent single-child pages as they are built. Only the
+leftmost path can lose intermediate pages during a reduction in height.
+
+The byte host checks batch structure and dependency order once per operation.
+It compares dependency CIDs directly and verifies each candidate materialization
+before returning a batch digest. Receipt checks only bind the acknowledgement
+to the batch. Batch digests stream normalized JSON in field order, including
+the original null and empty field distinctions. No validation result is cached
+across calls.
 
 ## Encoding
 
