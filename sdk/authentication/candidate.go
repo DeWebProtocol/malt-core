@@ -30,7 +30,8 @@ func (v *vectors) GetNode(_ context.Context, ref maltcid.NodeRef) ([]commitment.
 		return nil, materializer.ErrIncomplete
 	}
 	v.used[string(key)] = true
-	return commitment.CloneCells(cells), nil
+	// Private lookup. The tree detaches the checked vector before caching it.
+	return cells, nil
 }
 func (v *vectors) PutNode(_ context.Context, ref maltcid.NodeRef, cells []commitment.Cell) error {
 	key, err := ref.Bytes()
@@ -69,13 +70,13 @@ func ValidateCandidate(ctx context.Context, e *engine.Engine, candidate protocol
 	return err
 }
 func validateCandidate(ctx context.Context, e *engine.Engine, candidate protocol.AuthenticationCandidate) (*vectors, error) {
+	if _, err := candidateCharge(ctx, candidate, ^uint64(0)); err != nil {
+		return nil, err
+	}
 	v, _, err := importCandidate(ctx, e, candidate)
 	return v, err
 }
 func importCandidate(ctx context.Context, e *engine.Engine, candidate protocol.AuthenticationCandidate) (*vectors, *tree.Materialization, error) {
-	if err := candidate.Validate(); err != nil {
-		return nil, nil, err
-	}
 	root, err := cid.Decode(candidate.Root)
 	if err != nil {
 		return nil, nil, err
@@ -165,7 +166,7 @@ func Export(ctx context.Context, e *engine.Engine, root cid.Cid, state engine.St
 	for _, key := range keys {
 		node := protocol.AuthenticationNode{Reference: []byte(key), Cells: make([][]byte, len(collector.nodes[key]))}
 		for i, c := range collector.nodes[key] {
-			node.Cells[i] = bytes.Clone(c)
+			node.Cells[i] = c
 		}
 		candidate.Nodes = append(candidate.Nodes, node)
 	}
@@ -173,6 +174,7 @@ func Export(ctx context.Context, e *engine.Engine, root cid.Cid, state engine.St
 }
 
 type recordNodes struct {
+	reads  materializer.NodeBudget
 	source materializer.NodeLookup
 	*vectors
 }
@@ -184,6 +186,9 @@ func (r *recordNodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commi
 	request.Commitment = bytes.Clone(ref.Commitment)
 	cells, err := r.source.GetNode(ctx, request)
 	if err != nil {
+		return nil, err
+	}
+	if err := materializer.CheckNode(&r.reads, ref.Layout, ref.Profile, cells); err != nil {
 		return nil, err
 	}
 	if err := r.PutNode(ctx, ref, cells); err != nil {

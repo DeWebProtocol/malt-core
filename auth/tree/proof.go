@@ -328,6 +328,9 @@ func (e *Engine) ValidateNode(ctx context.Context, ref maltcid.NodeRef, cells []
 	if e == nil {
 		return errors.New("authentication engine is nil")
 	}
+	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, cells); err != nil {
+		return err
+	}
 	s, err := e.Profiles.lookup(ref.Profile)
 	if err != nil {
 		return err

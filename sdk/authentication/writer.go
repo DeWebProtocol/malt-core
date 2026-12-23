@@ -32,7 +32,13 @@ type Writer struct {
 
 // NewWriter imports and validates a complete untrusted candidate once.
 func NewWriter(ctx context.Context, e *engine.Engine, candidate protocol.AuthenticationCandidate) (*Writer, error) {
-	candidate = cloneCandidate(candidate)
+	if _, err := candidateCharge(ctx, candidate, ^uint64(0)); err != nil {
+		return nil, err
+	}
+	return newCheckedWriter(ctx, e, candidate)
+}
+
+func newCheckedWriter(ctx context.Context, e *engine.Engine, candidate protocol.AuthenticationCandidate) (*Writer, error) {
 	_, nodes, err := importCandidate(ctx, e, candidate)
 	if err != nil {
 		return nil, err
@@ -48,6 +54,10 @@ func NewWriter(ctx context.Context, e *engine.Engine, candidate protocol.Authent
 
 // BuildWriter constructs retained state directly, without an export/import round trip.
 func BuildWriter(ctx context.Context, e *engine.Engine, state engine.State) (*Writer, error) {
+	return buildWriter(ctx, e, state, nil)
+}
+
+func buildWriter(ctx context.Context, e *engine.Engine, state engine.State, reserve func(uint64) error) (*Writer, error) {
 	bindings, view, err := bindingsFromState(ctx, e, state)
 	if err != nil {
 		return nil, err
@@ -56,6 +66,7 @@ func BuildWriter(ctx context.Context, e *engine.Engine, state engine.State) (*Wr
 	if err != nil {
 		return nil, err
 	}
+	work.SetReservation(reserve)
 	root, err := e.Commit(ctx, view, work)
 	if err != nil {
 		return nil, err
@@ -95,7 +106,7 @@ func (w *Writer) Export(ctx context.Context) (protocol.AuthenticationCandidate, 
 		}
 		node := protocol.AuthenticationNode{Reference: []byte(key), Cells: make([][]byte, len(v.nodes[key]))}
 		for i, c := range v.nodes[key] {
-			node.Cells[i] = bytes.Clone(c)
+			node.Cells[i] = c
 		}
 		candidate.Nodes = append(candidate.Nodes, node)
 	}
@@ -135,20 +146,6 @@ func cloneState(state engine.State) engine.State {
 		state.Entries[i].Label = bytes.Clone(state.Entries[i].Label)
 	}
 	return state
-}
-
-func cloneCandidate(c protocol.AuthenticationCandidate) protocol.AuthenticationCandidate {
-	c.State = cloneState(c.State)
-	c.Nodes = append([]protocol.AuthenticationNode{}, c.Nodes...)
-	for i := range c.Nodes {
-		c.Nodes[i].Reference = append([]byte(nil), c.Nodes[i].Reference...)
-		cells := make([][]byte, len(c.Nodes[i].Cells))
-		for j := range cells {
-			cells[j] = append([]byte(nil), c.Nodes[i].Cells[j]...)
-		}
-		c.Nodes[i].Cells = cells
-	}
-	return c
 }
 
 // PrepareUpdate verifies a complete base and computes a candidate using path

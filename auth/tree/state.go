@@ -23,6 +23,13 @@ func (e *Engine) Snapshot(ctx context.Context, root cid.Cid, source materializer
 // SnapshotBounded limits logical expansion, including shared List
 // subtrees. A small materialization must not expand into an enormous view.
 func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source materializer.NodeLookup, maxBindings uint64) (View, error) {
+	if source == nil {
+		return View{}, errors.New("node lookup is nil")
+	}
+	return e.snapshot(ctx, root, newProofWork(source), maxBindings)
+}
+
+func (e *Engine) snapshot(ctx context.Context, root cid.Cid, work *proofWork, maxBindings uint64) (View, error) {
 	ref, d, err := maltcid.RootNode(root)
 	if err != nil {
 		return View{}, err
@@ -31,11 +38,8 @@ func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source mater
 	if err != nil {
 		return View{}, err
 	}
-	if source == nil {
-		return View{}, errors.New("node lookup is nil")
-	}
+
 	view := View{Descriptor: d}
-	work := newProofWork(source)
 	visiting := make(map[string]bool)
 	seen := make(map[[32]byte][]byte)
 	var walk func(maltcid.NodeRef, int, *listGeometry, uint64, []int) error
@@ -61,6 +65,13 @@ func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source mater
 		}
 		// Verify each physical vector once, but check metadata, routing and
 		// logical expansion for every occurrence of a shared subtree.
+		// load charged the first visit. A cache hit still scans the entire
+		// vector and can copy its targets into a different part of the view.
+		if physical.validated {
+			if err := materializer.CheckNode(work.budget, node.Layout, node.Profile, physical.cells); err != nil {
+				return err
+			}
+		}
 		if err := physical.validate(ctx, s); err != nil {
 			return err
 		}
@@ -93,12 +104,12 @@ func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source mater
 					continue
 				}
 				if pos.height == 0 {
+					if uint64(len(view.Bindings)) >= maxBindings {
+						return fmt.Errorf("snapshot exceeds binding bound %d", maxBindings)
+					}
 					target, err := parseList(cell)
 					if err != nil {
 						return err
-					}
-					if uint64(len(view.Bindings)) >= maxBindings {
-						return fmt.Errorf("snapshot exceeds binding bound %d", maxBindings)
 					}
 					index := offset + uint64(slot-start)
 					view.Bindings = append(view.Bindings, CoordinateBinding{Coordinate: coordinate.At(index), Label: coordinate.EncodeIndex(index), Target: target})
@@ -117,6 +128,9 @@ func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source mater
 					continue
 				}
 				if cell[0] == mapLeaf {
+					if uint64(len(view.Bindings)) >= maxBindings {
+						return fmt.Errorf("snapshot exceeds binding bound %d", maxBindings)
+					}
 					label, target, err := parseMap(cell)
 					if err != nil {
 						return err
@@ -141,9 +155,6 @@ func (e *Engine) SnapshotBounded(ctx context.Context, root cid.Cid, source mater
 						return errors.New("duplicate authentication label")
 					}
 					seen[key.Key] = label
-					if uint64(len(view.Bindings)) >= maxBindings {
-						return fmt.Errorf("snapshot exceeds binding bound %d", maxBindings)
-					}
 					view.Bindings = append(view.Bindings, CoordinateBinding{Coordinate: key, Label: label, Target: target})
 				} else {
 					child, err := parseChild(cell, node)

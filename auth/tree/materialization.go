@@ -33,9 +33,19 @@ func (m *Materialization) Root() cid.Cid { return m.root }
 // by traversing the base and retains newly produced nodes only until Seal.
 // Workspaces are not shared between concurrent operations.
 type Workspace struct {
+	writes   materializer.NodeBudget
+	reserve  func(uint64) error
 	engine   *Engine
 	registry *Registry
 	known    map[string]*retainedNode
+}
+
+// SetReservation installs an optional admission check before commitments.
+// The argument is a lower bound on the retained vector bytes of the current
+// result, including unchanged subtrees at the root. It is not a delta.
+// The workspace still charges all temporary vectors against its work budget.
+func (w *Workspace) SetReservation(check func(uint64) error) {
+	w.reserve = check
 }
 
 func (e *Engine) Workspace(base *Materialization) (*Workspace, error) {
@@ -120,15 +130,59 @@ func (w *Workspace) putComputed(ctx context.Context, ref maltcid.NodeRef, cells 
 		}
 		n.children = append(n.children, v)
 	}
-	n.charge = uint64(256 + len(cells)*32 + len(ref.Commitment)*2)
-	for _, cell := range cells {
-		n.charge = addCharge(n.charge, uint64(len(cell))*2)
-	}
+	n.charge = materializer.NodeCharge(len(ref.Commitment), cells)
 	for _, child := range n.children {
 		n.charge = addCharge(n.charge, child.charge)
 	}
 	w.known[string(key)] = n
 	return nil
+}
+
+// reserveVector runs bottom-up. A fresh build keeps every emitted vector.
+// Edits can share old descendants and promote a provisional List page to
+// the root. Only a shrinking List's leftmost chain can lose a level.
+// Track its provisional charge for the parent even if the page disappears.
+func (b *builder) reserveVector(w *Workspace, cells []commitment.Cell, editing, mayPromote bool) (uint64, error) {
+	own := materializer.NodeCharge(b.profile.CommitmentSize, cells)
+	if !editing {
+		b.created = addCharge(b.created, own)
+		return b.created, w.reserve(b.created)
+	}
+	total := own
+	childCount := 0
+	for _, cell := range cells {
+		if len(cell) == 0 || cell[0] != childNode {
+			continue
+		}
+		childCount++
+		charge := b.staged[string(cell[1:])]
+		if charge == 0 {
+			ref := maltcid.NodeRef{Layout: b.descriptor.Layout, Profile: b.profile.ID, Commitment: cell[1:]}
+			key, err := ref.Bytes()
+			if err != nil {
+				return 0, err
+			}
+			child := w.known[string(key)]
+			if child == nil {
+				return 0, materializer.ErrIncomplete
+			}
+			charge = child.charge
+		}
+		total = addCharge(total, charge)
+	}
+	if b.descriptor.Layout == maltcid.List && len(cells[0]) != 0 {
+		switch cells[0][0] {
+		case metadataCell:
+			// The final root already includes every surviving page.
+			return total, w.reserve(total)
+		case childNode:
+			if mayPromote && childCount == 1 {
+				return total, nil
+			}
+		}
+	}
+	b.created = addCharge(b.created, own)
+	return total, w.reserve(max(total, b.created))
 }
 
 // Seal retains only the selected root and its descendants. Dropping the
@@ -180,8 +234,13 @@ func (m *Materialization) CopyTo(ctx context.Context, out materializer.NodeUpdat
 // Import validates complete bounded state before creating a retained DAG.
 // The returned coordinate view was checked against the selected Root.
 func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.NodeLookup, maxBindings uint64) (*Materialization, View, error) {
-	c := &importNodes{source: source, cells: make(map[string][]commitment.Cell)}
-	view, err := e.SnapshotBounded(ctx, root, c, maxBindings)
+	if source == nil {
+		return nil, View{}, errors.New("node lookup is nil")
+	}
+	// Snapshot takes a private copy once per distinct physical node. Retain
+	// exactly those checked bytes, without re-reading the untrusted source.
+	work := newProofWork(source)
+	view, err := e.snapshot(ctx, root, work, maxBindings)
 	if err != nil {
 		return nil, View{}, err
 	}
@@ -199,10 +258,11 @@ func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.N
 		if w.known[string(key)] != nil {
 			return nil
 		}
-		cells, ok := c.cells[string(key)]
-		if !ok {
+		physical := work.nodes[string(key)]
+		if physical == nil || !physical.validated {
 			return materializer.ErrIncomplete
 		}
+		cells := physical.cells
 		for _, cell := range cells {
 			if len(cell) == 0 || cell[0] != childNode {
 				continue
@@ -224,29 +284,6 @@ func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.N
 	return m, view, err
 }
 
-type importNodes struct {
-	source materializer.NodeLookup
-	cells  map[string][]commitment.Cell
-}
-
-func (s *importNodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitment.Cell, error) {
-	key, err := ref.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	if cells, ok := s.cells[string(key)]; ok {
-		return commitment.CloneCells(cells), nil
-	}
-	if s.source == nil {
-		return nil, errors.New("node lookup is nil")
-	}
-	cells, err := s.source.GetNode(ctx, copyNodeRef(ref))
-	if err != nil {
-		return nil, err
-	}
-	s.cells[string(key)] = commitment.CloneCells(cells)
-	return commitment.CloneCells(cells), nil
-}
 func putComputed(ctx context.Context, out materializer.NodeUpdater, ref maltcid.NodeRef, cells []commitment.Cell, registry *Registry) error {
 	if w, ok := out.(*Workspace); ok && w.registry == registry && w.engine.Profiles == registry {
 		return w.putComputed(ctx, ref, cells)

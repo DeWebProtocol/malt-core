@@ -95,6 +95,42 @@ budget limits one serialized materialization independently of the number
 of vectors in the underlying List. Host candidate exports check this budget
 and the separate 96 MiB wire limit.
 
+Tree reads charge 24 bytes per vector slot and the full length of each
+returned Cell against a 96 MiB logical budget per traversal. Repeated slots
+count even when their backing storage is shared. Snapshots and edits charge each
+logical visit to a shared page, including cache hits. List candidate imports also
+check expanded target lengths against the declared state before copying.
+Core checks framing before copying or preparing a vector, including when
+detaching Cells from identity CID carriers. Storage adapters must bound their own reads
+before constructing the vector. None of these limits change List coordinates.
+
+The authentication byte host also budgets 256 MiB of logical input and work
+per candidate, state, delta, batch or receipt operation. This includes twice
+the combined input lengths for wire and decoder staging, plus estimates for
+decoded state, conversion and detached copies. It can reject documents that
+individually fit the JSON limits. These charges do not predict peak heap use.
+
+A build or edit charges all generated vectors against a separate 96 MiB
+write budget, including temporary vectors produced by a sequence of edits
+in one workspace. Session builds, edits and imports reserve a handle while
+working outside the session lock. Imports reserve retained bytes before
+copying vectors. Builds and edits reserve binding and root storage, then
+increase the reservation before commitments as the output shape becomes
+known. Shared children count per logical occurrence. The final retained
+charge excludes temporary nodes. Defaults are 64 handles and 64 MiB in total.
+Clearing a session invalidates pending work. Discarding a base invalidates
+pending edits of that handle. Reservations are released on exit.
+
+List edits reserve permanent single-child pages as they are built. Only the
+leftmost path can lose intermediate pages during a reduction in height.
+
+The byte host checks batch structure and dependency order once per operation.
+It compares dependency CIDs directly and verifies each candidate materialization
+before returning a batch digest. Receipt checks only bind the acknowledgement
+to the batch. Batch digests stream normalized JSON in field order, including
+the original null and empty field distinctions. No validation result is cached
+across calls.
+
 ## Encoding
 
 Decoders reject duplicate keys, non-exact field names, unknown fields, trailing

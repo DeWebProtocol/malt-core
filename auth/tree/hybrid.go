@@ -60,6 +60,7 @@ const (
 )
 
 type hybridRange struct {
+	reads              materializer.NodeBudget
 	ctx                context.Context
 	wire               *proofwire.Stream
 	root               cid.Cid
@@ -119,7 +120,9 @@ func (h *hybridRange) load(ref maltcid.NodeRef) (*proofNode, error) {
 	if h.source == nil {
 		return nil, errors.New("missing hybrid range source")
 	}
-	return newProofWork(h.source).load(h.ctx, ref, h.profile.Slots)
+	work := newProofWork(h.source)
+	work.budget = &h.reads
+	return work.load(h.ctx, ref, h.profile.Slots)
 }
 
 func (h *hybridRange) transfer(ref maltcid.NodeRef, start uint64, end *uint64) error {
@@ -378,6 +381,7 @@ func (h *hybridRange) planEdges(root *proofNode, pos listGeometry) error {
 		return nil
 	}
 	h.edges = newProofWork(h.source)
+	h.edges.budget = &h.reads
 	first, err := h.edgeBenefit(root, pos, h.first)
 	if err != nil {
 		return err

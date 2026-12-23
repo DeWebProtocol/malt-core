@@ -3,7 +3,6 @@
 package encoded
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/hex"
@@ -48,19 +47,21 @@ func carrier(data []byte) cid.Cid {
 	sum, _ := mh.Encode(data, mh.IDENTITY)
 	return cid.NewCidV1(cid.Raw, sum)
 }
-func parseCarrier(value cid.Cid) ([]byte, error) {
-	if !value.Defined() || value.Version() != 1 || value.Prefix().Codec != cid.Raw {
-		return nil, fmt.Errorf("invalid Cell carrier")
+
+// Raw CIDv1 with identity multihash has a three-byte prefix. Inspect
+// KeyString directly so even repeated carriers cost no digest copies here.
+func carrierBytes(value cid.Cid) (string, error) {
+	raw := value.KeyString()
+	if len(raw) < 4 || raw[0] != 1 || raw[1] != cid.Raw || raw[2] != mh.IDENTITY {
+		return "", fmt.Errorf("invalid Cell carrier")
 	}
-	decoded, err := mh.Decode(value.Hash())
-	if err != nil || decoded.Code != mh.IDENTITY {
-		return nil, fmt.Errorf("Cell carrier requires identity bytes")
+	n, k := binary.Uvarint([]byte(raw[3:min(len(raw), 13)]))
+	if k <= 0 || k > 9 || k > 1 && raw[2+k] == 0 || n != uint64(len(raw)-3-k) {
+		return "", fmt.Errorf("noncanonical Cell carrier")
 	}
-	if !bytes.Equal(carrier(decoded.Digest).Bytes(), value.Bytes()) {
-		return nil, fmt.Errorf("noncanonical Cell carrier")
-	}
-	return bytes.Clone(decoded.Digest), nil
+	return raw[3+k:], nil
 }
+
 func (n Nodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitment.Cell, error) {
 	if n.Lookup == nil {
 		return nil, materializer.ErrIncomplete
@@ -77,33 +78,42 @@ func (n Nodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitment.C
 	for _, path := range paths {
 		allowed[path] = true
 	}
+	if len(values) > len(paths) {
+		return nil, materializer.ErrIncomplete
+	}
 	for path := range values {
 		if !allowed[path] {
-			return nil, fmt.Errorf("unexpected node coordinate %q", path)
+			return nil, fmt.Errorf("unexpected node coordinate")
 		}
 	}
 	width, ok := values[paths[0]]
 	if !ok {
 		return nil, materializer.ErrIncomplete
 	}
-	raw, err := parseCarrier(width)
-	if err != nil {
-		return nil, err
-	}
-	w, count := binary.Uvarint(raw)
-	if count <= 0 || w != uint64(len(paths)-1) || !bytes.Equal(binary.AppendUvarint(nil, w), raw) {
+	if !width.Equals(carrier(binary.AppendUvarint(nil, uint64(len(paths)-1)))) {
 		return nil, fmt.Errorf("invalid node width marker")
 	}
-	cells := make([]commitment.Cell, len(paths)-1)
+	parts := make([]string, len(paths)-1)
 	for i, path := range paths[1:] {
 		if value, ok := values[path]; ok {
-			cells[i], err = parseCarrier(value)
+			part, err := carrierBytes(value)
 			if err != nil {
 				return nil, err
 			}
-			if len(cells[i]) == 0 {
-				return nil, fmt.Errorf("explicit empty Cell is noncanonical")
+			if len(part) == 0 {
+				return nil, materializer.ErrIncomplete
 			}
+			parts[i] = part
+		}
+	}
+	// Validate the entire set of borrowed strings before detaching any Cell.
+	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, parts); err != nil {
+		return nil, err
+	}
+	cells := make([]commitment.Cell, len(parts))
+	for i, part := range parts {
+		if part != "" {
+			cells[i] = commitment.Cell(part)
 		}
 	}
 	return cells, nil
@@ -116,8 +126,8 @@ func (n Nodes) PutNode(ctx context.Context, ref maltcid.NodeRef, cells []commitm
 	if err != nil {
 		return err
 	}
-	if len(cells) != len(paths)-1 {
-		return fmt.Errorf("node vector width mismatch")
+	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, cells); err != nil {
+		return err
 	}
 	values := map[arcset.Path]cid.Cid{paths[0]: carrier(binary.AppendUvarint(nil, uint64(len(cells))))}
 	for i, cell := range cells {
@@ -149,7 +159,11 @@ func Identity(ref maltcid.NodeRef) (cid.Cid, error) {
 // ParseIdentity decodes an internal-node carrier; application Roots use
 // maltcid.ParseRoot instead.
 func ParseIdentity(value cid.Cid) (maltcid.NodeRef, error) {
-	data, err := parseCarrier(value)
+	part, err := carrierBytes(value)
+	if len(part) > 4+2*binary.MaxVarintLen64+48 {
+		return maltcid.NodeRef{}, materializer.ErrIncomplete
+	}
+	data := []byte(part)
 	if err != nil {
 		return maltcid.NodeRef{}, err
 	}

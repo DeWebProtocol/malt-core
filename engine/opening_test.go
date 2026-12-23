@@ -90,7 +90,10 @@ func (s corruptUnselectedCell) GetNode(ctx context.Context, ref maltcid.NodeRef)
 	cells = commitment.CloneCells(cells)
 	for i := len(cells) - 1; i >= 0; i-- {
 		if len(cells[i]) == 0 {
-			cells[i] = commitment.NewCell([]byte("corrupt unselected cell"))
+			cells[i] = append(commitment.Cell{maltcid.ListLeafCell}, target("other").Bytes()...)
+			if ref.Layout == maltcid.Map {
+				cells[i] = append(commitment.Cell{maltcid.MapLeafCell, 1, 'x'}, target("other").Bytes()...)
+			}
 			return cells, nil
 		}
 	}
@@ -131,6 +134,23 @@ func TestEngineGeneratesEvidenceForIndependentVerification(t *testing.T) {
 					t.Fatal(err)
 				}
 				counter.prepared, counter.opened, counter.verified = 0, 0, 0
+				malformed := corruptVector{nodes}
+				if _, err := e.Prove(t.Context(), root, query, malformed); !materializer.IsIncomplete(err) {
+					t.Fatalf("prove malformed: %v", err)
+				}
+				if _, err := e.Snapshot(t.Context(), root, malformed); !materializer.IsIncomplete(err) {
+					t.Fatalf("snapshot malformed: %v", err)
+				}
+				if _, _, err := e.Tree.Import(t.Context(), root, malformed, 1); !materializer.IsIncomplete(err) {
+					t.Fatalf("import malformed: %v", err)
+				}
+				change := engine.Change{Label: query, Before: target("value"), After: target("new")}
+				if _, err := e.Apply(t.Context(), root, []engine.Change{change}, malformed, nodes); !materializer.IsIncomplete(err) {
+					t.Fatalf("apply malformed: %v", err)
+				}
+				if counter.prepared != 0 {
+					t.Fatal("prepared a malformed vector")
+				}
 				result, err := e.Prove(t.Context(), root, query, nodes)
 				if err != nil {
 					t.Fatal(err)
