@@ -237,6 +237,9 @@ func (b *builder) commit(cells []commitment.Cell) (maltcid.NodeRef, error) {
 	if err := b.ctx.Err(); err != nil {
 		return maltcid.NodeRef{}, err
 	}
+	if err := materializer.CheckNode(new(materializer.NodeBudget), b.descriptor.Layout, b.profile.ID, cells); err != nil {
+		return maltcid.NodeRef{}, err
+	}
 	root, err := b.scheme.Commit(cells)
 	if err != nil {
 		return maltcid.NodeRef{}, err

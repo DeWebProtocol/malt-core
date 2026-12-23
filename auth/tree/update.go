@@ -17,6 +17,7 @@ import (
 // all expectations have succeeded. Persistent transaction policy stays with
 // the caller; an output failure can leave unreachable immutable nodes.
 type nodeEdit struct {
+	reads materializer.NodeBudget
 	builder
 	tree     *Engine
 	verifier Profile
@@ -53,12 +54,20 @@ func (u *nodeEdit) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitme
 	if err != nil {
 		return nil, err
 	}
-	if cells, ok := u.loaded[string(key)]; ok {
-		return commitment.CloneCells(cells), nil
+	cells, cached := u.loaded[string(key)]
+	if !cached {
+		cells, err = u.source.GetNode(ctx, copyNodeRef(ref))
+		if err != nil {
+			return nil, err
+		}
 	}
-	cells, err := u.source.GetNode(ctx, copyNodeRef(ref))
-	if err != nil {
+	// Each edit needs its own mutable copy, even when a shared page has
+	// already been verified and cached at another logical position.
+	if err := materializer.CheckNode(&u.reads, ref.Layout, ref.Profile, cells); err != nil {
 		return nil, err
+	}
+	if cached {
+		return commitment.CloneCells(cells), nil
 	}
 	if w, ok := u.source.(*Workspace); !ok || w.registry != u.registry || w.engine.Profiles != u.registry {
 		if _, _, err = openVector(u.verifier, ref, cells, 0); err != nil {

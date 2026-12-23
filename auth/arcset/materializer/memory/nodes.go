@@ -41,12 +41,8 @@ func (s *Nodes) PutNode(ctx context.Context, ref maltcid.NodeRef, cells []commit
 	if err != nil {
 		return err
 	}
-	p, err := maltcid.Profile(ref.Profile)
-	if err != nil {
+	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, cells); err != nil {
 		return err
-	}
-	if len(cells) != p.Slots {
-		return fmt.Errorf("node width does not match profile")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 
+	"github.com/dewebprotocol/malt-core/internal/authwork"
 	"github.com/dewebprotocol/malt-core/protocol"
 	"github.com/dewebprotocol/malt-core/sdk/authentication"
 )
@@ -17,6 +18,15 @@ func (c *Computer) ValidateBatch(ctx context.Context, data []byte) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+	var budget authwork.Budget
+	if err := budget.Input(data); err != nil {
+		return nil, err
+	}
+	for _, c := range batch.Candidates {
+		if err := chargeCandidate(&budget, c); err != nil {
+			return nil, err
+		}
+	}
 	if err := authentication.ValidateBatch(ctx, e, batch); err != nil {
 		return nil, err
 	}
@@ -27,13 +37,25 @@ func (c *Computer) ValidateBatch(ctx context.Context, data []byte) ([]byte, erro
 // ValidateReceipt binds an operational acknowledgement to the caller's exact
 // batch. It neither modifies retained handles nor accepts a trusted Root.
 func ValidateReceipt(batchJSON, receiptJSON []byte) ([]byte, error) {
-	batch, err := protocol.DecodeAuthenticationBatch(batchJSON)
-	if err != nil {
+	var budget authwork.Budget
+	if err := budget.Input(batchJSON); err != nil {
+		return nil, err
+	}
+	if err := budget.Input(receiptJSON); err != nil {
 		return nil, err
 	}
 	receipt, err := protocol.DecodeAuthenticationReceipt(receiptJSON)
 	if err != nil {
 		return nil, err
+	}
+	batch, err := protocol.DecodeAuthenticationBatch(batchJSON)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range batch.Candidates {
+		if err := chargeCandidate(&budget, c); err != nil {
+			return nil, err
+		}
 	}
 	if err := receipt.Validate(batch); err != nil {
 		return nil, err

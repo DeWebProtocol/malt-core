@@ -3,7 +3,9 @@ package authentication_test
 import (
 	"context"
 	"fmt"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer/memory"
 	"github.com/dewebprotocol/malt-core/auth/commitment"
@@ -263,5 +265,113 @@ func TestExportIsolatesCollectorReferenceFromSource(t *testing.T) {
 	}
 	if err := authentication.ValidateCandidate(t.Context(), e, candidate); err != nil {
 		t.Fatal("source corrupted the exported node references", err)
+	}
+}
+
+type pausedImport struct {
+	*countedVerifier
+	once            sync.Once
+	entered, resume chan struct{}
+}
+
+func (p *pausedImport) PrepareOpening(root commitment.Value, cells []commitment.Cell) (commitment.Opening, error) {
+	p.once.Do(func() { close(p.entered); <-p.resume })
+	return p.countedVerifier.PrepareOpening(root, cells)
+}
+
+func TestSessionImportReservation(t *testing.T) {
+	scheme, err := ipa.NewCommitterScheme(ipa.ProfileDirect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &pausedImport{countedVerifier: &countedVerifier{Backend: scheme}, entered: make(chan struct{}), resume: make(chan struct{})}
+	registry := engine.NewRegistry()
+	if err := registry.Register(p); err != nil {
+		t.Fatal(err)
+	}
+	e := engine.New(registry)
+	target := cid.MustParse("bafkreigh2akiscaildcw4535x7k5vfhq56bqddhziq3p4mwfmlz4vfu2ta")
+	state := engine.State{Descriptor: maltcid.RootDescriptor{DerivationProfile: uint8(derivation.Direct), Layout: maltcid.List, Profile: maltcid.IPA256}}
+	// Identical full pages share a physical node but are charged per occurrence.
+	for i := range 512 {
+		state.Entries = append(state.Entries, engine.Entry{Label: coordinate.EncodeIndex(uint64(i)), Target: target})
+	}
+	w, err := authentication.BuildWriter(t.Context(), e, state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := w.Export(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	newSession := func(max uint64) *authentication.Session {
+		s, err := authentication.NewSession(e, authentication.SessionLimits{MaxStateBytes: max})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	release := sync.OnceFunc(func() { close(p.resume) })
+	defer release()
+	ctx := t.Context()
+	importAsync := func(s *authentication.Session) <-chan error {
+		done := make(chan error, 1)
+		go func() { _, err := s.Import(ctx, c); done <- err }()
+		return done
+	}
+	small := importAsync(newSession(w.StateCharge() - 1))
+	select {
+	case <-p.entered:
+		t.Fatal("over-quota candidate reached backend")
+	case err := <-small:
+		if err == nil {
+			t.Fatal("accepted over-quota candidate")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("quota check blocked")
+	}
+	s := newSession(w.StateCharge())
+	done := importAsync(s)
+	select {
+	case <-p.entered:
+	case err := <-done:
+		t.Fatalf("exact budget never reached verification: %v", err)
+	case <-time.After(10 * time.Second):
+		t.Fatal("import blocked")
+	}
+	cleared := make(chan error, 1)
+	go func() { _, err := s.Import(ctx, c); s.Clear(); cleared <- err }()
+	select {
+	case err := <-cleared:
+		if err == nil {
+			t.Fatal("pending quota reused")
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("validation blocked session")
+	}
+	release()
+	if err := <-done; err == nil {
+		t.Fatal("import survived Clear")
+	}
+	h, err := s.Import(ctx, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Nodes) != 2 {
+		t.Fatalf("expected one shared leaf and a root, got %d nodes", len(c.Nodes))
+	}
+	p.calls = 0
+	c.State.Entries[0].Target = cid.MustParse("bafkqaaa")
+	if err := authentication.ValidateCandidate(ctx, e, c); err == nil || p.calls != 0 {
+		t.Fatalf("shared targets exceeded declaration: %v, verifications=%d", err, p.calls)
+	}
+	c.State.Entries[0].Label[0] ^= 1
+	c.Nodes[0].Cells[0] = []byte("tampered")
+	out, err := s.Export(ctx, h.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := authentication.ValidateCandidate(ctx, e, out); err != nil {
+		t.Fatalf("import retained mutable input: %v", err)
 	}
 }

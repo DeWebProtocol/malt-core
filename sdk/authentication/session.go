@@ -28,12 +28,15 @@ type Handle struct {
 // imply publication or trusted-root acceptance. Discard releases a branch;
 // Clear releases all branches without ever reusing a previously issued handle.
 type Session struct {
-	mu      sync.Mutex
-	engine  *engine.Engine
-	limits  SessionLimits
-	writers map[string]*Writer
-	charge  uint64
-	next    uint64
+	mu       sync.Mutex
+	pending  int
+	reserved uint64
+	epoch    uint64
+	engine   *engine.Engine
+	limits   SessionLimits
+	writers  map[string]*Writer
+	charge   uint64
+	next     uint64
 }
 
 func NewSession(e *engine.Engine, limits SessionLimits) (*Session, error) {
@@ -52,15 +55,15 @@ func NewSession(e *engine.Engine, limits SessionLimits) (*Session, error) {
 	return &Session{engine: e, limits: limits, writers: make(map[string]*Writer)}, nil
 }
 func (s *Session) capacity() error {
-	if len(s.writers) >= s.limits.MaxCandidates || s.next == math.MaxUint64 {
+	if len(s.writers)+s.pending >= s.limits.MaxCandidates || s.next == math.MaxUint64 {
 		return errors.New("authentication session candidate capacity exceeded")
 	}
 	return nil
 }
 func (s *Session) retain(w *Writer) (Handle, error) {
 	charge := w.stateCharge()
-	if charge > s.limits.MaxStateBytes-s.charge {
-		return Handle{}, errors.New("authentication session state byte limit exceeded")
+	if charge > s.limits.MaxStateBytes-s.charge-s.reserved {
+		return Handle{}, errStateLimit
 	}
 	s.next++
 	id := strconv.FormatUint(s.next, 10)
@@ -81,13 +84,46 @@ func (s *Session) Build(ctx context.Context, state engine.State) (Handle, error)
 	return s.retain(w)
 }
 func (s *Session) Import(ctx context.Context, candidate protocol.AuthenticationCandidate) (Handle, error) {
+	// Check and reserve before building. No caller-controlled validation or
+	// backend work runs while the session lock is held.
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if err := s.capacity(); err != nil {
+		s.mu.Unlock()
 		return Handle{}, err
 	}
-	w, err := NewWriter(ctx, s.engine, candidate)
+	epoch, available := s.epoch, s.limits.MaxStateBytes-s.charge-s.reserved
+	s.mu.Unlock()
+	charge, err := candidateCharge(ctx, candidate, available)
 	if err != nil {
+		return Handle{}, err
+	}
+	s.mu.Lock()
+	if err := s.capacity(); err != nil {
+		s.mu.Unlock()
+		return Handle{}, err
+	}
+	if s.epoch != epoch || charge > s.limits.MaxStateBytes-s.charge-s.reserved {
+		s.mu.Unlock()
+		return Handle{}, errStateLimit
+	}
+	s.reserved += charge
+	s.pending++
+	s.mu.Unlock()
+	w, err := newCheckedWriter(ctx, s.engine, candidate)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reserved -= charge
+	s.pending--
+	if err != nil {
+		return Handle{}, err
+	}
+	if s.epoch != epoch {
+		return Handle{}, errors.New("authentication session cleared during import")
+	}
+	if err := ctx.Err(); err != nil {
+		return Handle{}, err
+	}
+	if err := s.capacity(); err != nil {
 		return Handle{}, err
 	}
 	return s.retain(w)
@@ -110,8 +146,8 @@ func (s *Session) Apply(ctx context.Context, base string, delta Delta) (Handle, 
 }
 func (s *Session) Export(ctx context.Context, id string) (protocol.AuthenticationCandidate, error) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	w := s.writers[id]
+	s.mu.Unlock()
 	if w == nil {
 		return protocol.AuthenticationCandidate{}, errors.New("unknown authentication handle")
 	}
@@ -133,10 +169,11 @@ func (s *Session) Clear() {
 	defer s.mu.Unlock()
 	s.writers = make(map[string]*Writer)
 	s.charge = 0
+	s.epoch++
 }
 func (w *Writer) stateCharge() uint64 {
 	total := w.nodes.StateCharge()
-	payloadBytes := uint64(len(w.metadata.PayloadCID.Bytes()))
+	payloadBytes := uint64(w.metadata.PayloadCID.ByteLen())
 	if math.MaxUint64-total < payloadBytes {
 		return math.MaxUint64
 	}

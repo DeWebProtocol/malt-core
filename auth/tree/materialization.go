@@ -120,10 +120,7 @@ func (w *Workspace) putComputed(ctx context.Context, ref maltcid.NodeRef, cells 
 		}
 		n.children = append(n.children, v)
 	}
-	n.charge = uint64(256 + len(cells)*32 + len(ref.Commitment)*2)
-	for _, cell := range cells {
-		n.charge = addCharge(n.charge, uint64(len(cell))*2)
-	}
+	n.charge = materializer.NodeCharge(ref, cells)
 	for _, child := range n.children {
 		n.charge = addCharge(n.charge, child.charge)
 	}
@@ -180,8 +177,13 @@ func (m *Materialization) CopyTo(ctx context.Context, out materializer.NodeUpdat
 // Import validates complete bounded state before creating a retained DAG.
 // The returned coordinate view was checked against the selected Root.
 func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.NodeLookup, maxBindings uint64) (*Materialization, View, error) {
-	c := &importNodes{source: source, cells: make(map[string][]commitment.Cell)}
-	view, err := e.SnapshotBounded(ctx, root, c, maxBindings)
+	if source == nil {
+		return nil, View{}, errors.New("node lookup is nil")
+	}
+	// Snapshot takes a private copy once per distinct physical node. Retain
+	// exactly those checked bytes, without re-reading the untrusted source.
+	work := newProofWork(source)
+	view, err := e.snapshot(ctx, root, work, maxBindings)
 	if err != nil {
 		return nil, View{}, err
 	}
@@ -199,10 +201,11 @@ func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.N
 		if w.known[string(key)] != nil {
 			return nil
 		}
-		cells, ok := c.cells[string(key)]
-		if !ok {
+		physical := work.nodes[string(key)]
+		if physical == nil || !physical.validated {
 			return materializer.ErrIncomplete
 		}
+		cells := physical.cells
 		for _, cell := range cells {
 			if len(cell) == 0 || cell[0] != childNode {
 				continue
@@ -224,29 +227,6 @@ func (e *Engine) Import(ctx context.Context, root cid.Cid, source materializer.N
 	return m, view, err
 }
 
-type importNodes struct {
-	source materializer.NodeLookup
-	cells  map[string][]commitment.Cell
-}
-
-func (s *importNodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitment.Cell, error) {
-	key, err := ref.Bytes()
-	if err != nil {
-		return nil, err
-	}
-	if cells, ok := s.cells[string(key)]; ok {
-		return commitment.CloneCells(cells), nil
-	}
-	if s.source == nil {
-		return nil, errors.New("node lookup is nil")
-	}
-	cells, err := s.source.GetNode(ctx, copyNodeRef(ref))
-	if err != nil {
-		return nil, err
-	}
-	s.cells[string(key)] = commitment.CloneCells(cells)
-	return commitment.CloneCells(cells), nil
-}
 func putComputed(ctx context.Context, out materializer.NodeUpdater, ref maltcid.NodeRef, cells []commitment.Cell, registry *Registry) error {
 	if w, ok := out.(*Workspace); ok && w.registry == registry && w.engine.Profiles == registry {
 		return w.putComputed(ctx, ref, cells)

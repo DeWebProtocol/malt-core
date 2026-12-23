@@ -65,7 +65,7 @@ func (s corruptChild) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commi
 	if err == nil && string(ref.Commitment) != string(s.root.Commitment) {
 		cells = commitment.CloneCells(cells)
 		// Preserve the selected route while corrupting another committed slot.
-		cells[len(cells)-1] = commitment.NewCell([]byte("inconsistent witness"))
+		cells[len(cells)-1] = append(commitment.Cell{maltcid.MapLeafCell, 1, 'x'}, cid.MustParse("bafkqaaa").Bytes()...)
 	}
 	return cells, err
 }

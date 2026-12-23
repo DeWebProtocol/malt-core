@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/dewebprotocol/malt-core/engine"
+	"github.com/dewebprotocol/malt-core/internal/authwork"
 	cid "github.com/ipfs/go-cid"
 )
 
@@ -32,44 +33,107 @@ func DecodeAuthenticationDelta(data []byte) (AuthenticationDelta, error) {
 	if err := decodeAuthenticationJSON(data, &d); err != nil {
 		return d, err
 	}
-	_, err := d.CoreChanges()
-	return d, err
+	_, err := d.CorePayloadCID()
+	if err != nil {
+		return d, err
+	}
+	return d, d.convert(nil)
 }
+
+// DecodeAuthenticationChanges validates a host delta and returns the converted
+// changes and payload in the same pass. The count retains omitted vs zero.
+func DecodeAuthenticationChanges(data []byte) ([]engine.Change, *uint64, *cid.Cid, error) {
+	var d AuthenticationDelta
+	if err := decodeAuthenticationJSON(data, &d); err != nil {
+		return nil, nil, nil, err
+	}
+	var budget authwork.Budget
+	if err := budget.Input(data); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := budget.Add(128, uint64(len(d.Changes))); err != nil {
+		return nil, nil, nil, err
+	}
+	for _, c := range d.Changes {
+		if err := budget.Add(3, uint64(len(c.Label))); err != nil {
+			return nil, nil, nil, err
+		}
+		for _, s := range []*string{c.Before, c.After} {
+			if s != nil {
+				if err := budget.Add(2, uint64(len(*s))); err != nil {
+					return nil, nil, nil, err
+				}
+			}
+		}
+	}
+	if d.PayloadCID != nil {
+		if err := budget.Add(2, uint64(len(*d.PayloadCID))); err != nil {
+			return nil, nil, nil, err
+		}
+	}
+	payload, err := d.CorePayloadCID()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	changes, err := d.changes()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return changes, d.Count, payload, nil
+}
+
 func (d AuthenticationDelta) CoreChanges() ([]engine.Change, error) {
-	if d.Profile != AuthenticationDeltaProfile || d.Changes == nil {
-		return nil, errors.New("invalid authentication delta profile or changes")
-	}
-	if len(d.Changes) > MaxAuthenticationChanges {
-		return nil, errors.New("too many authentication changes")
-	}
 	if _, err := d.CorePayloadCID(); err != nil {
 		return nil, err
 	}
+	return d.changes()
+}
+func (d AuthenticationDelta) changes() ([]engine.Change, error) {
+	if len(d.Changes) > MaxAuthenticationChanges {
+		return nil, errors.New("too many authentication changes")
+	}
 	changes := make([]engine.Change, len(d.Changes))
+	if err := d.convert(changes); err != nil {
+		return nil, err
+	}
+	return changes, nil
+}
+
+func (d AuthenticationDelta) convert(changes []engine.Change) error {
+	if d.Profile != AuthenticationDeltaProfile || d.Changes == nil {
+		return errors.New("invalid authentication delta profile or changes")
+	}
+	if len(d.Changes) > MaxAuthenticationChanges {
+		return errors.New("too many authentication changes")
+	}
 	for i, c := range d.Changes {
 		if len(c.Label) == 0 {
-			return nil, errEmptyLabel
+			return errEmptyLabel
 		}
 		if c.Before == nil && c.After == nil {
-			return nil, errors.New("empty authentication change")
+			return errors.New("empty authentication change")
 		}
-		changes[i].Label = c.Label
+		var change engine.Change
+		change.Label = c.Label
 		for j, raw := range []*string{c.Before, c.After} {
 			if raw == nil {
 				continue
 			}
 			value, err := cid.Decode(*raw)
 			if err != nil {
-				return nil, fmt.Errorf("change %d target: %w", i, err)
+				return fmt.Errorf("change %d target: %w", i, err)
 			}
 			if j == 0 {
-				changes[i].Before = value
+				change.Before = value
 			} else {
-				changes[i].After = value
+				change.After = value
 			}
 		}
+		if changes != nil {
+			changes[i] = change
+		}
 	}
-	return changes, nil
+	return nil
 }
 
 func (d AuthenticationDelta) CorePayloadCID() (*cid.Cid, error) {

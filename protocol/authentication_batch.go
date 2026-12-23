@@ -3,7 +3,6 @@ package protocol
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -115,22 +114,23 @@ func (b AuthenticationBatch) Digest() (string, error) {
 	if err := b.Validate(); err != nil {
 		return "", err
 	}
-	data, err := json.Marshal(b)
-	if err != nil {
-		return "", err
-	}
 	h := sha256.New()
 	_, _ = h.Write([]byte(AuthenticationBatchProfile + "\x00"))
-	_, _ = h.Write(data)
+	if err := writeBatchJSON(h, b); err != nil {
+		return "", err
+	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func (r AuthenticationReceipt) Validate(b AuthenticationBatch) error {
+	if r.Profile != AuthenticationReceiptProfile || r.TransactionID != b.TransactionID || r.Base != b.Base || r.Root != b.Root || len(r.Digest) != sha256.Size*2 || strings.TrimSpace(r.DurableBoundary) == "" {
+		return errors.New("receipt does not acknowledge the exact authentication batch")
+	}
 	digest, err := b.Digest()
 	if err != nil {
 		return err
 	}
-	if r.Profile != AuthenticationReceiptProfile || r.TransactionID != b.TransactionID || r.Base != b.Base || r.Root != b.Root || r.Digest != digest || strings.TrimSpace(r.DurableBoundary) == "" {
+	if r.Digest != digest {
 		return errors.New("receipt does not acknowledge the exact authentication batch")
 	}
 	return nil

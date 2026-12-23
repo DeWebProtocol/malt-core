@@ -14,6 +14,7 @@ import (
 // once and reuses its auxiliary opening material and untrusted index evidence.
 // Nothing survives the call or changes the caller's storage/cache policy.
 type proofWork struct {
+	budget *materializer.NodeBudget
 	source materializer.NodeLookup
 	nodes  map[string]*proofNode
 }
@@ -30,7 +31,7 @@ type indexEvidence struct {
 }
 
 func newProofWork(source materializer.NodeLookup) *proofWork {
-	return &proofWork{source: source, nodes: make(map[string]*proofNode)}
+	return &proofWork{budget: new(materializer.NodeBudget), source: source, nodes: make(map[string]*proofNode)}
 }
 func (w *proofWork) load(ctx context.Context, ref maltcid.NodeRef, slots int) (*proofNode, error) {
 	if err := ctx.Err(); err != nil {
@@ -45,6 +46,9 @@ func (w *proofWork) load(ctx context.Context, ref maltcid.NodeRef, slots int) (*
 	}
 	cells, err := w.source.GetNode(ctx, copyNodeRef(ref))
 	if err != nil {
+		return nil, err
+	}
+	if err := materializer.CheckNode(w.budget, ref.Layout, ref.Profile, cells); err != nil {
 		return nil, err
 	}
 	if len(cells) != slots {

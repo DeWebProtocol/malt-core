@@ -59,9 +59,13 @@ func bindingGet(n *bindingNode, k [33]byte) *bindingNode {
 func branch(bit int, left, right *bindingNode) *bindingNode {
 	return &bindingNode{charge: 256 + left.charge + right.charge, key: left.key, maximum: right.maximum, bit: bit, left: left, right: right, size: left.size + right.size}
 }
+func bindingCharge(entry engine.Entry) uint64 {
+	return 256 + uint64(len(entry.Label))*2 + uint64(entry.Target.ByteLen())*2
+}
+
 func bindingSet(n *bindingNode, c coordinate.Coordinate, entry engine.Entry) *bindingNode {
 	entry.Label = bytes.Clone(entry.Label)
-	leaf := &bindingNode{charge: uint64(256 + len(entry.Label)*2 + len(entry.Target.Bytes())*2), key: bindingKey(c), maximum: bindingKey(c), coordinate: c, entry: entry, size: 1}
+	leaf := &bindingNode{charge: bindingCharge(entry), key: bindingKey(c), maximum: bindingKey(c), coordinate: c, entry: entry, size: 1}
 	if n == nil {
 		return leaf
 	}
