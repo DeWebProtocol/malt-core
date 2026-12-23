@@ -31,3 +31,17 @@ func TestInvalidCellFraming(t *testing.T) {
 		}
 	}
 }
+
+func TestBorrowedCIDFraming(t *testing.T) {
+	for _, raw := range [][]byte{
+		cid.MustParse("bafkqaaa").Bytes(),
+		append([]byte{0x12, 32}, make([]byte, 32)...),
+		append([]byte{1, 0x81, 1, 0, 0x80, 1}, make([]byte, 128)...),
+		{1, 0x55, 0x80, 0, 0}, {1, 0x55, 0, 0x80, 0}, {1, 0x55, 0, 2, 1}, {1, 0x55, 0, 0, 0}, {1, 0x55, 0x80, 0x80},
+	} {
+		_, err := cid.Cast(raw)
+		if validCID(raw) != (err == nil) || validCID(string(raw)) != (err == nil) {
+			t.Fatalf("CID framing disagrees with cid.Cast for %x: %v", raw, err)
+		}
+	}
+}

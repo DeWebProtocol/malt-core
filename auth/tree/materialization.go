@@ -33,9 +33,19 @@ func (m *Materialization) Root() cid.Cid { return m.root }
 // by traversing the base and retains newly produced nodes only until Seal.
 // Workspaces are not shared between concurrent operations.
 type Workspace struct {
+	writes   materializer.NodeBudget
+	reserve  func(uint64) error
 	engine   *Engine
 	registry *Registry
 	known    map[string]*retainedNode
+}
+
+// SetReservation installs an optional admission check before commitments.
+// The argument is a lower bound on the retained vector bytes of the current
+// result, including unchanged subtrees at the root. It is not a delta.
+// The workspace still charges all temporary vectors against its work budget.
+func (w *Workspace) SetReservation(check func(uint64) error) {
+	w.reserve = check
 }
 
 func (e *Engine) Workspace(base *Materialization) (*Workspace, error) {
@@ -120,12 +130,60 @@ func (w *Workspace) putComputed(ctx context.Context, ref maltcid.NodeRef, cells 
 		}
 		n.children = append(n.children, v)
 	}
-	n.charge = materializer.NodeCharge(ref, cells)
+	n.charge = materializer.NodeCharge(len(ref.Commitment), cells)
 	for _, child := range n.children {
 		n.charge = addCharge(n.charge, child.charge)
 	}
 	w.known[string(key)] = n
 	return nil
+}
+
+// reserveVector runs bottom-up. A fresh build keeps every emitted vector.
+// Edits can share old descendants and promote a provisional List page to
+// the root. An internal page containing only child zero can disappear
+// during promotion. Keep its subtree charge for its parent, but do not
+// reserve it independently until we know that the page survives.
+func (b *builder) reserveVector(w *Workspace, cells []commitment.Cell, editing bool) (uint64, error) {
+	own := materializer.NodeCharge(b.profile.CommitmentSize, cells)
+	if !editing {
+		b.created = addCharge(b.created, own)
+		return b.created, w.reserve(b.created)
+	}
+	total := own
+	childCount := 0
+	for _, cell := range cells {
+		if len(cell) == 0 || cell[0] != childNode {
+			continue
+		}
+		childCount++
+		charge := b.staged[string(cell[1:])]
+		if charge == 0 {
+			ref := maltcid.NodeRef{Layout: b.descriptor.Layout, Profile: b.profile.ID, Commitment: cell[1:]}
+			key, err := ref.Bytes()
+			if err != nil {
+				return 0, err
+			}
+			child := w.known[string(key)]
+			if child == nil {
+				return 0, materializer.ErrIncomplete
+			}
+			charge = child.charge
+		}
+		total = addCharge(total, charge)
+	}
+	if b.descriptor.Layout == maltcid.List && len(cells[0]) != 0 {
+		switch cells[0][0] {
+		case metadataCell:
+			// The final root already includes every surviving page.
+			return total, w.reserve(total)
+		case childNode:
+			if childCount == 1 {
+				return total, nil
+			}
+		}
+	}
+	b.created = addCharge(b.created, own)
+	return total, w.reserve(max(total, b.created))
 }
 
 // Seal retains only the selected root and its descendants. Dropping the

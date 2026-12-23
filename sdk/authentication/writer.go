@@ -54,6 +54,10 @@ func newCheckedWriter(ctx context.Context, e *engine.Engine, candidate protocol.
 
 // BuildWriter constructs retained state directly, without an export/import round trip.
 func BuildWriter(ctx context.Context, e *engine.Engine, state engine.State) (*Writer, error) {
+	return buildWriter(ctx, e, state, nil)
+}
+
+func buildWriter(ctx context.Context, e *engine.Engine, state engine.State, reserve func(uint64) error) (*Writer, error) {
 	bindings, view, err := bindingsFromState(ctx, e, state)
 	if err != nil {
 		return nil, err
@@ -62,6 +66,7 @@ func BuildWriter(ctx context.Context, e *engine.Engine, state engine.State) (*Wr
 	if err != nil {
 		return nil, err
 	}
+	work.SetReservation(reserve)
 	root, err := e.Commit(ctx, view, work)
 	if err != nil {
 		return nil, err

@@ -225,6 +225,9 @@ func (e *Engine) Commit(ctx context.Context, state View, out materializer.NodeUp
 }
 
 type builder struct {
+	writes     materializer.NodeBudget
+	created    uint64
+	staged     map[string]uint64
 	registry   *Registry
 	ctx        context.Context
 	descriptor maltcid.RootDescriptor
@@ -237,8 +240,26 @@ func (b *builder) commit(cells []commitment.Cell) (maltcid.NodeRef, error) {
 	if err := b.ctx.Err(); err != nil {
 		return maltcid.NodeRef{}, err
 	}
-	if err := materializer.CheckNode(new(materializer.NodeBudget), b.descriptor.Layout, b.profile.ID, cells); err != nil {
+	out := b.out
+	edit, editing := out.(*nodeEdit)
+	if editing {
+		out = edit.builder.out
+	}
+	work, _ := out.(*Workspace)
+	budget := &b.writes
+	if work != nil {
+		budget = &work.writes
+	}
+	if err := materializer.CheckNode(budget, b.descriptor.Layout, b.profile.ID, cells); err != nil {
 		return maltcid.NodeRef{}, err
+	}
+	var charge uint64
+	if work != nil && work.reserve != nil {
+		var err error
+		charge, err = b.reserveVector(work, cells, editing)
+		if err != nil {
+			return maltcid.NodeRef{}, err
+		}
 	}
 	root, err := b.scheme.Commit(cells)
 	if err != nil {
@@ -254,6 +275,12 @@ func (b *builder) commit(cells []commitment.Cell) (maltcid.NodeRef, error) {
 	ref := maltcid.NodeRef{Layout: b.descriptor.Layout, Profile: b.profile.ID, Commitment: c}
 	if err := putComputed(b.ctx, b.out, ref, cells, b.registry); err != nil {
 		return maltcid.NodeRef{}, err
+	}
+	if editing && charge != 0 {
+		if b.staged == nil {
+			b.staged = make(map[string]uint64)
+		}
+		b.staged[string(c)] = charge
 	}
 	return ref, nil
 }

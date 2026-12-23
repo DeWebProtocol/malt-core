@@ -94,28 +94,27 @@ func (n Nodes) GetNode(ctx context.Context, ref maltcid.NodeRef) ([]commitment.C
 		return nil, fmt.Errorf("invalid node width marker")
 	}
 	parts := make([]string, len(paths)-1)
-	remaining := materializer.MaxNodeBytes - len(parts)*materializer.SlotBytes
 	for i, path := range paths[1:] {
 		if value, ok := values[path]; ok {
 			part, err := carrierBytes(value)
 			if err != nil {
 				return nil, err
 			}
-			if len(part) == 0 || len(part) > remaining {
+			if len(part) == 0 {
 				return nil, materializer.ErrIncomplete
 			}
-			remaining -= len(part)
 			parts[i] = part
 		}
+	}
+	// Validate the entire set of borrowed strings before detaching any Cell.
+	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, parts); err != nil {
+		return nil, err
 	}
 	cells := make([]commitment.Cell, len(parts))
 	for i, part := range parts {
 		if part != "" {
 			cells[i] = commitment.Cell(part)
 		}
-	}
-	if err := materializer.CheckNode(new(materializer.NodeBudget), ref.Layout, ref.Profile, cells); err != nil {
-		return nil, err
 	}
 	return cells, nil
 }

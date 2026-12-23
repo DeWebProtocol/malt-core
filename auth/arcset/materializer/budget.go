@@ -8,7 +8,7 @@ import (
 	mh "github.com/multiformats/go-multihash"
 )
 
-// MaxNodeBytes bounds logical materialization work per tree read. Charge
+// MaxNodeBytes bounds logical materialization work per traversal or build. Charge
 // every slot, including repeated references to the same backing bytes.
 const MaxNodeBytes = 96 << 20
 const SlotBytes = 24
@@ -18,7 +18,7 @@ type NodeBudget struct{ used int }
 
 // CheckNode checks size and framing without copying cells. Routing, root
 // geometry and commitment verification remain the tree's responsibility.
-func CheckNode[T ~[]byte](b *NodeBudget, layout maltcid.Layout, id maltcid.ProfileID, cells []T) error {
+func CheckNode[T ~[]byte | ~string](b *NodeBudget, layout maltcid.Layout, id maltcid.ProfileID, cells []T) error {
 	p, err := maltcid.Profile(id)
 	if err != nil {
 		return err
@@ -45,7 +45,17 @@ func CheckNode[T ~[]byte](b *NodeBudget, layout maltcid.Layout, id maltcid.Profi
 	return nil
 }
 
-func validCell(layout maltcid.Layout, width, slot int, c []byte) bool {
+// readSize only touches the prefix, including for immutable carrier strings.
+// CID and label lengths use minimal unsigned varints of at most 63 bits.
+func readSize[T ~[]byte | ~string](raw T) (uint64, int) {
+	n, k := binary.Uvarint([]byte(raw[:min(len(raw), 9)]))
+	if k <= 0 || k > 1 && raw[k-1] == 0 {
+		return 0, 0
+	}
+	return n, k
+}
+
+func validCell[T ~[]byte | ~string](layout maltcid.Layout, width, slot int, c T) bool {
 	switch c[0] {
 	case maltcid.ChildNodeCell:
 		return len(c) == 1+width
@@ -54,8 +64,8 @@ func validCell(layout maltcid.Layout, width, slot int, c []byte) bool {
 	case maltcid.ListLeafCell:
 		return layout == maltcid.List && validCID(c[1:])
 	case maltcid.MapLeafCell:
-		n, k := binary.Uvarint(c[1:])
-		if layout != maltcid.Map || k <= 0 || k > 9 || n == 0 || k > 1 && c[k] == 0 || n >= uint64(len(c)-1-k) {
+		n, k := readSize(c[1:])
+		if layout != maltcid.Map || k == 0 || n == 0 || n >= uint64(len(c)-1-k) {
 			return false
 		}
 		return validCID(c[1+k+int(n):])
@@ -65,25 +75,35 @@ func validCell(layout maltcid.Layout, width, slot int, c []byte) bool {
 
 // Inspect the CID header and multihash framing in place. cid.Cast would
 // materialize a string for every slot, even those outside the query.
-func validCID(raw []byte) bool {
+func validCID[T ~[]byte | ~string](raw T) bool {
 	if len(raw) == 34 && raw[0] == mh.SHA2_256 && raw[1] == 32 {
 		return true
 	}
 	if len(raw) < 4 || raw[0] != 1 {
 		return false
 	}
-	_, k := binary.Uvarint(raw[1:])
-	if k <= 0 || k > 9 || k > 1 && raw[k] == 0 {
-		return false
+	// CIDv1 contains the codec, multihash code and digest length. The
+	// enclosing node budget already bounds the digest below MaxInt32.
+	raw = raw[1:]
+	for range 2 {
+		_, k := readSize(raw)
+		if k == 0 {
+			return false
+		}
+		raw = raw[k:]
 	}
-	hash := raw[1+k:]
-	n, _, err := mh.MHFromBytes(hash)
-	return err == nil && n == len(hash)
+	n, k := readSize(raw)
+	return k != 0 && n == uint64(len(raw)-k)
+}
+
+// VectorOverhead is the retained charge before Cell data and child subtrees.
+func VectorOverhead(slots, width int) uint64 {
+	return uint64(256 + slots*32 + width*2)
 }
 
 // NodeCharge counts a checked vector once, excluding child subtrees.
-func NodeCharge[T ~[]byte](ref maltcid.NodeRef, cells []T) uint64 {
-	total := uint64(256 + len(cells)*32 + len(ref.Commitment)*2)
+func NodeCharge[T ~[]byte](commitmentSize int, cells []T) uint64 {
+	total := VectorOverhead(len(cells), commitmentSize)
 	for _, cell := range cells {
 		total += uint64(len(cell)) * 2
 	}

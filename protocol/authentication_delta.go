@@ -33,6 +33,9 @@ func DecodeAuthenticationDelta(data []byte) (AuthenticationDelta, error) {
 	if err := decodeAuthenticationJSON(data, &d); err != nil {
 		return d, err
 	}
+	if err := d.checkHeader(); err != nil {
+		return d, err
+	}
 	_, err := d.CorePayloadCID()
 	if err != nil {
 		return d, err
@@ -45,6 +48,9 @@ func DecodeAuthenticationDelta(data []byte) (AuthenticationDelta, error) {
 func DecodeAuthenticationChanges(data []byte) ([]engine.Change, *uint64, *cid.Cid, error) {
 	var d AuthenticationDelta
 	if err := decodeAuthenticationJSON(data, &d); err != nil {
+		return nil, nil, nil, err
+	}
+	if err := d.checkHeader(); err != nil {
 		return nil, nil, nil, err
 	}
 	var budget authwork.Budget
@@ -83,15 +89,15 @@ func DecodeAuthenticationChanges(data []byte) ([]engine.Change, *uint64, *cid.Ci
 }
 
 func (d AuthenticationDelta) CoreChanges() ([]engine.Change, error) {
+	if err := d.checkHeader(); err != nil {
+		return nil, err
+	}
 	if _, err := d.CorePayloadCID(); err != nil {
 		return nil, err
 	}
 	return d.changes()
 }
 func (d AuthenticationDelta) changes() ([]engine.Change, error) {
-	if len(d.Changes) > MaxAuthenticationChanges {
-		return nil, errors.New("too many authentication changes")
-	}
 	changes := make([]engine.Change, len(d.Changes))
 	if err := d.convert(changes); err != nil {
 		return nil, err
@@ -99,13 +105,17 @@ func (d AuthenticationDelta) changes() ([]engine.Change, error) {
 	return changes, nil
 }
 
-func (d AuthenticationDelta) convert(changes []engine.Change) error {
+func (d AuthenticationDelta) checkHeader() error {
 	if d.Profile != AuthenticationDeltaProfile || d.Changes == nil {
 		return errors.New("invalid authentication delta profile or changes")
 	}
 	if len(d.Changes) > MaxAuthenticationChanges {
 		return errors.New("too many authentication changes")
 	}
+	return nil
+}
+
+func (d AuthenticationDelta) convert(changes []engine.Change) error {
 	for i, c := range d.Changes {
 		if len(c.Label) == 0 {
 			return errEmptyLabel

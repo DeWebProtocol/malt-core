@@ -30,3 +30,23 @@ func TestEditChargesCachedVectors(t *testing.T) {
 		t.Fatalf("cached read exceeded budget: %v", err)
 	}
 }
+
+func TestCommitChargesAllGeneratedVectors(t *testing.T) {
+	p, err := maltcid.Profile(maltcid.IPA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cells := make([]commitment.Cell, p.Slots)
+	w := &Workspace{}
+	b := builder{ctx: t.Context(), out: w, descriptor: maltcid.RootDescriptor{Layout: maltcid.List}, profile: p}
+	// An exhausted shared workspace must refuse the next vector before
+	// even reaching the (deliberately absent) commitment backend.
+	for range materializer.MaxNodeBytes / (len(cells) * materializer.SlotBytes) {
+		if err := materializer.CheckNode(&w.writes, maltcid.List, p.ID, cells); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := b.commit(cells); !materializer.IsIncomplete(err) {
+		t.Fatalf("exhausted build: %v", err)
+	}
+}

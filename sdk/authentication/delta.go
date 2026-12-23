@@ -27,6 +27,10 @@ type Delta struct {
 // Apply copies only changed input and authentication paths. The base remains
 // immutable and usable for concurrent branches. Export is a separate operation.
 func (w *Writer) Apply(ctx context.Context, delta Delta) (*Writer, error) {
+	return w.apply(ctx, delta, nil)
+}
+
+func (w *Writer) apply(ctx context.Context, delta Delta, admission *reservation) (*Writer, error) {
 	if w == nil || w.engine == nil {
 		return nil, errors.New("writer is not initialized")
 	}
@@ -45,6 +49,26 @@ func (w *Writer) Apply(ctx context.Context, delta Delta) (*Writer, error) {
 	truncate := list && delta.Count != nil && *delta.Count < oldCount
 	if list && delta.PayloadCID != nil {
 		meta.PayloadCID = *delta.PayloadCID
+	}
+	if admission != nil {
+		// Every surviving replacement needs a retained leaf. Check this
+		// lower bound before interpreting and copying caller labels.
+		floor := uint64(meta.PayloadCID.ByteLen())
+		for _, change := range delta.Changes {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if change.After.Defined() {
+				cost := bindingCharge(engine.Entry{Label: change.Label, Target: change.After})
+				if floor > admission.available || cost > admission.available-floor {
+					return nil, errStateLimit
+				}
+				floor += cost
+			}
+		}
+		if _, err := admission.vectors(meta.Descriptor.Profile, floor); err != nil {
+			return nil, err
+		}
 	}
 	bindings := w.bindings
 	if truncate {
@@ -98,15 +122,35 @@ func (w *Writer) Apply(ctx context.Context, delta Delta) (*Writer, error) {
 	if err != nil {
 		return nil, err
 	}
+	var reserve func(uint64) error
+	if admission != nil {
+		cost := uint64(meta.PayloadCID.ByteLen())
+		if bindings != nil {
+			cost += bindings.charge
+		}
+		reserve, err = admission.vectors(meta.Descriptor.Profile, cost)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// Only the last edit is retained. An intermediate payload change or
+	// suffix cut still consumes the workspace's cumulative write budget.
 	root := w.root
-	if truncate {
+	if list && !meta.PayloadCID.Equals(w.metadata.PayloadCID) {
+		if !truncate && len(replacements) == 0 {
+			nodes.SetReservation(reserve)
+		}
+		root, err = w.engine.SetPayload(ctx, root, meta.PayloadCID, nodes, nodes)
+	}
+	if err == nil && truncate {
+		if len(replacements) == 0 {
+			nodes.SetReservation(reserve)
+		}
 		root, err = w.engine.Truncate(ctx, root, *delta.Count, nodes, nodes)
 	}
-	if err == nil {
+	if err == nil && len(replacements) > 0 {
+		nodes.SetReservation(reserve)
 		root, err = w.engine.Apply(ctx, root, replacements, nodes, nodes)
-	}
-	if err == nil && list && !meta.PayloadCID.Equals(w.metadata.PayloadCID) {
-		root, err = w.engine.SetPayload(ctx, root, meta.PayloadCID, nodes, nodes)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("update authentication state: %w", err)

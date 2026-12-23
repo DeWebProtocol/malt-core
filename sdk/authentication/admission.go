@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/dewebprotocol/malt-core/auth/arcset/materializer"
+	"github.com/dewebprotocol/malt-core/engine"
 	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/protocol"
 	cid "github.com/ipfs/go-cid"
@@ -38,19 +39,11 @@ func candidateCharge(ctx context.Context, c protocol.AuthenticationCandidate, li
 		rest -= n
 		return true
 	}
-	if !debit(uint64(c.State.PayloadCID.ByteLen())) {
-		return 0, errStateLimit
+	base, targets, err := stateCost(ctx, c.State, limit)
+	if err != nil {
+		return 0, err
 	}
-	// The declared List must account for all CID bytes the expanded view
-	// will own. Count shared pages by occurrence without expanding them.
-	var targets uint64
-	for i, entry := range c.State.Entries {
-		targets += uint64(entry.Target.ByteLen())
-		// A compressed binary trie has one fewer branch than leaves.
-		if !debit(bindingCharge(entry)) || i > 0 && !debit(256) {
-			return 0, errStateLimit
-		}
-	}
+	rest -= base
 	type node struct {
 		cells                   [][]byte
 		own, total, targetBytes uint64
@@ -76,7 +69,7 @@ func candidateCharge(ctx context.Context, c protocol.AuthenticationCandidate, li
 		if index[key] != nil {
 			return 0, errors.New("duplicate candidate node")
 		}
-		index[key] = &node{cells: item.Cells, own: materializer.NodeCharge(r, item.Cells)}
+		index[key] = &node{cells: item.Cells, own: materializer.NodeCharge(len(r.Commitment), item.Cells)}
 	}
 	mismatch := errors.New("List candidate target size differs from declared state")
 	var visit func([]byte, int) error
@@ -134,4 +127,29 @@ func candidateCharge(ctx context.Context, c protocol.AuthenticationCandidate, li
 		}
 	}
 	return limit - rest, nil
+}
+
+// stateCost counts the retained binding trie before copying any labels.
+// A compressed binary trie has one fewer branch than leaves.
+func stateCost(ctx context.Context, state engine.State, limit uint64) (uint64, uint64, error) {
+	total := uint64(state.PayloadCID.ByteLen())
+	var targets uint64
+	if total > limit {
+		return 0, 0, errStateLimit
+	}
+	for i, entry := range state.Entries {
+		if err := ctx.Err(); err != nil {
+			return 0, 0, err
+		}
+		n := bindingCharge(entry)
+		if i > 0 {
+			n += 256
+		}
+		if n > limit-total {
+			return 0, 0, errStateLimit
+		}
+		total += n
+		targets += uint64(entry.Target.ByteLen())
+	}
+	return total, targets, nil
 }

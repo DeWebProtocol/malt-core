@@ -7,7 +7,9 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/dewebprotocol/malt-core/auth/arcset/materializer"
 	"github.com/dewebprotocol/malt-core/engine"
+	"github.com/dewebprotocol/malt-core/maltcid"
 	"github.com/dewebprotocol/malt-core/protocol"
 	cid "github.com/ipfs/go-cid"
 )
@@ -26,7 +28,9 @@ type Handle struct {
 
 // Session is a local, bounded set of immutable writer branches. Handles never
 // imply publication or trusted-root acceptance. Discard releases a branch;
-// Clear releases all branches without ever reusing a previously issued handle.
+// Clear releases all branches and invalidates pending operations without
+// reusing a previously issued handle. Discard invalidates pending edits of
+// that base. Their reservations remain charged until the operations exit.
 type Session struct {
 	mu       sync.Mutex
 	pending  int
@@ -71,78 +75,131 @@ func (s *Session) retain(w *Writer) (Handle, error) {
 	s.charge += charge
 	return Handle{ID: id, Root: w.Root()}, nil
 }
-func (s *Session) Build(ctx context.Context, state engine.State) (Handle, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.capacity(); err != nil {
-		return Handle{}, err
-	}
-	w, err := BuildWriter(ctx, s.engine, state)
-	if err != nil {
-		return Handle{}, err
-	}
-	return s.retain(w)
+
+// A reservation owns one pending handle. Only the operation using it writes
+// held. The session totals, epoch and handle table are protected by mu.
+type reservation struct {
+	s                      *Session
+	epoch, held, available uint64
+	base                   string
 }
-func (s *Session) Import(ctx context.Context, candidate protocol.AuthenticationCandidate) (Handle, error) {
-	// Check and reserve before building. No caller-controlled validation or
-	// backend work runs while the session lock is held.
-	s.mu.Lock()
-	if err := s.capacity(); err != nil {
-		s.mu.Unlock()
-		return Handle{}, err
-	}
-	epoch, available := s.epoch, s.limits.MaxStateBytes-s.charge-s.reserved
-	s.mu.Unlock()
-	charge, err := candidateCharge(ctx, candidate, available)
-	if err != nil {
-		return Handle{}, err
-	}
-	s.mu.Lock()
-	if err := s.capacity(); err != nil {
-		s.mu.Unlock()
-		return Handle{}, err
-	}
-	if s.epoch != epoch || charge > s.limits.MaxStateBytes-s.charge-s.reserved {
-		s.mu.Unlock()
-		return Handle{}, errStateLimit
-	}
-	s.reserved += charge
-	s.pending++
-	s.mu.Unlock()
-	w, err := newCheckedWriter(ctx, s.engine, candidate)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.reserved -= charge
-	s.pending--
-	if err != nil {
-		return Handle{}, err
-	}
-	if s.epoch != epoch {
-		return Handle{}, errors.New("authentication session cleared during import")
-	}
-	if err := ctx.Err(); err != nil {
-		return Handle{}, err
-	}
-	if err := s.capacity(); err != nil {
-		return Handle{}, err
-	}
-	return s.retain(w)
+
+var errInvalidated = errors.New("authentication session cleared or base discarded during operation")
+
+func (r *reservation) valid() bool {
+	return r.epoch == r.s.epoch && (r.base == "" || r.s.writers[r.base] != nil)
 }
-func (s *Session) Apply(ctx context.Context, base string, delta Delta) (Handle, error) {
+
+func (r *reservation) grow(total uint64) error {
+	s := r.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !r.valid() {
+		return errInvalidated
+	}
+	if total <= r.held {
+		return nil
+	}
+	extra := total - r.held
+	if extra > s.limits.MaxStateBytes-s.charge-s.reserved {
+		return errStateLimit
+	}
+	s.reserved += extra
+	r.held = total
+	return nil
+}
+
+// Reserve the smallest possible root before constructing vectors. Later
+// calls include the actual cells and every retained child occurrence.
+func (r *reservation) vectors(id maltcid.ProfileID, state uint64) (func(uint64) error, error) {
+	p, err := maltcid.Profile(id)
+	if err != nil {
+		return nil, err
+	}
+	reserve := func(n uint64) error {
+		if n > math.MaxUint64-state {
+			return errStateLimit
+		}
+		return r.grow(state + n)
+	}
+	return reserve, reserve(materializer.VectorOverhead(p.Slots, p.CommitmentSize))
+}
+
+func (s *Session) run(ctx context.Context, base string, fn func(*reservation, *Writer) (*Writer, error)) (h Handle, err error) {
+	if err = ctx.Err(); err != nil {
+		return Handle{}, err
+	}
+	s.mu.Lock()
 	w := s.writers[base]
-	if w == nil {
+	if base != "" && w == nil {
+		s.mu.Unlock()
 		return Handle{}, errors.New("unknown authentication handle")
 	}
-	if err := s.capacity(); err != nil {
+	if err = s.capacity(); err != nil {
+		s.mu.Unlock()
 		return Handle{}, err
 	}
-	next, err := w.Apply(ctx, delta)
-	if err != nil {
-		return Handle{}, err
+	r := &reservation{s: s, base: base, epoch: s.epoch, available: s.limits.MaxStateBytes - s.charge - s.reserved}
+	s.pending++
+	s.mu.Unlock()
+
+	var next *Writer
+	defer func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.pending--
+		s.reserved -= r.held
+		if err != nil || next == nil {
+			return
+		}
+		if !r.valid() {
+			err = errInvalidated
+			return
+		}
+		if err = ctx.Err(); err != nil {
+			return
+		}
+		if err = s.capacity(); err != nil {
+			return
+		}
+		h, err = s.retain(next)
+	}()
+	next, err = fn(r, w)
+	return
+}
+
+func (s *Session) Build(ctx context.Context, state engine.State) (Handle, error) {
+	return s.run(ctx, "", func(r *reservation, _ *Writer) (*Writer, error) {
+		base, _, err := stateCost(ctx, state, r.available)
+		if err != nil {
+			return nil, err
+		}
+		reserve, err := r.vectors(state.Descriptor.Profile, base)
+		if err != nil {
+			return nil, err
+		}
+		return buildWriter(ctx, s.engine, state, reserve)
+	})
+}
+func (s *Session) Import(ctx context.Context, candidate protocol.AuthenticationCandidate) (Handle, error) {
+	return s.run(ctx, "", func(r *reservation, _ *Writer) (*Writer, error) {
+		charge, err := candidateCharge(ctx, candidate, r.available)
+		if err != nil {
+			return nil, err
+		}
+		if err := r.grow(charge); err != nil {
+			return nil, err
+		}
+		return newCheckedWriter(ctx, s.engine, candidate)
+	})
+}
+func (s *Session) Apply(ctx context.Context, base string, delta Delta) (Handle, error) {
+	if base == "" {
+		return Handle{}, errors.New("unknown authentication handle")
 	}
-	return s.retain(next)
+	return s.run(ctx, base, func(r *reservation, w *Writer) (*Writer, error) {
+		return w.apply(ctx, delta, r)
+	})
 }
 func (s *Session) Export(ctx context.Context, id string) (protocol.AuthenticationCandidate, error) {
 	s.mu.Lock()

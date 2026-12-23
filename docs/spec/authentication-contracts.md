@@ -100,8 +100,8 @@ returned Cell against a 96 MiB logical budget per traversal. Repeated slots
 count even when their backing storage is shared. Snapshots and edits charge each
 logical visit to a shared page, including cache hits. List candidate imports also
 check expanded target lengths against the declared state before copying.
-Core checks framing before
-copying or preparing a vector. Storage adapters must bound their own reads
+Core checks framing before copying or preparing a vector, including when
+detaching Cells from identity CID carriers. Storage adapters must bound their own reads
 before constructing the vector. None of these limits change List coordinates.
 
 The authentication byte host also budgets 256 MiB of logical input and work
@@ -110,11 +110,18 @@ the combined input lengths for wire and decoder staging, plus estimates for
 decoded state, conversion and detached copies. It can reject documents that
 individually fit the JSON limits. These charges do not predict peak heap use.
 
-Session imports reserve a handle and the retained state charge before copying
-vectors and verifying commitments. Each logical occurrence of a shared child
-counts toward the charge. Defaults are 64 handles and 64 MiB in total.
-Clearing a session invalidates in-flight imports. Their reservations are
-released when they exit. Batch digests stream the same normalized JSON bytes
+A build or edit charges all generated vectors against a separate 96 MiB
+write budget, including temporary vectors produced by a sequence of edits
+in one workspace. Session builds, edits and imports reserve a handle while
+working outside the session lock. Imports reserve retained bytes before
+copying vectors. Builds and edits reserve binding and root storage, then
+increase the reservation before commitments as the output shape becomes
+known. Shared children count per logical occurrence. The final retained
+charge excludes temporary nodes. Defaults are 64 handles and 64 MiB in total.
+Clearing a session invalidates pending work. Discarding a base invalidates
+pending edits of that handle. Reservations are released on exit.
+
+Batch digests stream the same normalized JSON bytes
 in field order, including the original null and empty field distinctions.
 
 ## Encoding
