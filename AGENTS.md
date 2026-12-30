@@ -4,8 +4,7 @@
 
 This repository is the application-neutral MALT SDK and the technical source
 of truth for current protocol, proof, wire-format, CID, compatibility, MIP, and
-core conformance behavior. Also follow the workspace guide at `../AGENTS.md`
-when this checkout is part of the combined MALT workspace.
+core conformance behavior. Follow the local workspace guide when present.
 
 ## Core Boundary
 
@@ -69,52 +68,43 @@ in Git history; do not relabel them or change CIDv1's container version.
 - `conformance/internal/generate` owns deterministic portable vector generation;
   `conformance/cmd/generate` is its regeneration command.
 - Module-root `malt` is package documentation, not a forwarding facade.
-- WASM entrypoints, compilation, browser Workers, distribution archives, and
-  native/WASM integration runners belong exclusively to `malt-ts`. Keep the
-  portable Go SDK and target-independent conformance corpus here.
+- Keep the Go SDK and target-independent conformance corpus here.
+  `DeWebProtocol/malt-core-rust` owns its Rust SDK and host bindings.
+  `DeWebProtocol/malt-ts` owns browser builds, Workers, conformance runners
+  and distribution archives.
 - Retired semantic Map/List, resolver, execution/mutation, artifact, old SDK,
   and aggregate Store packages/interfaces must not be restored as adapters.
 
 ## Cross-Repository Routing
 
-- Put ArcTable/KV/CAS implementations, runtime composition, managed-service
-  policy, and product E2E in `gateway/`.
-- Put trusted-root policy, CLI/daemon lifecycle, UnixFS behavior, payload-byte
-  binding, pluggable transport, and Merkle DAG import in the MALT local runtime
-  repository. During the repository migration it remains available as
-  `DeWebProtocol/malt-client`; its target repository name is
-  `DeWebProtocol/malt`.
-- Put executable benchmark runners, adapters, plans, and result schemas in
-  `malt-evaluation/`.
-- Put comparison-only authentication implementations and their independent
-  experimental formats in `malt-evaluation/`; Core owns MALT's SDK contracts.
-- Put public tutorials and product narrative in `web/`, and research/paper
-  material in `documents/`.
+- `DeWebProtocol/malt` owns shared node services, ArcTable, KV, CAS, local
+  trust policy, CLI/daemon lifecycle, UnixFS, payload binding, transport
+  and Merkle DAG import. Its Go module is `github.com/dewebprotocol/malt-client`.
+- `DeWebProtocol/gateway` owns managed service policy, provider adapters,
+  deployment and product E2E. Its Go and Rust services select dependencies
+  independently.
+- Keep executable benchmarks, comparison-only implementations and formats,
+  plans and result schemas in `DeWebProtocol/malt-evaluation`.
+- Keep public tutorials, the website and Studio in `DeWebProtocol/malt-web`.
+  Route research context to the documents repository and manuscripts and
+  publication assets to the paper repository.
 
 ## Validation And Delivery
 
-- This repository may be a standalone checkout or a pinned submodule of
-  `malt-integration`. In the latter case, also read the integration root's
-  `AGENTS.md`; its `go.work` selects local source without changing Core's
-  ownership or release contract.
-  The integration repository is the parent checkout, with its workspace at
-  `../go.work` and its orchestration scripts at `../scripts/`.
 - For Go changes, run `gofmt`, `git diff --check`,
   `GOWORK=off go test ./...`, `GOWORK=off go vet ./...`, and
   `GOWORK=off go build -buildvcs=false ./...` when practical. Apply the shared
   host's resource limits to full-module checks. Documentation-only changes
   require relevant content checks and `git diff --check`, not a full Go suite.
-- Validate reviewed source combinations through the integration root's
-  `scripts/verify-go.sh`. For branch/worktree combinations, use the selected
-  evaluator's boundary checker with explicit checkout paths and
-  `MALT_INTEGRATION_REQUIRED=1`; record all selected HEADs and dirty states.
-  Check the active `GOWORK` and module directories instead of assuming a
-  workspace selects this checkout. Source integration is separate from
-  standalone dependency and release validation.
+- Check `go env GOWORK` and `go list -m -f '{{.Path}} {{.Dir}}'` when testing
+  local sources. An ancestor workspace may select another worktree.
+- Only for explicit cross-repository checks, run the selected evaluator's
+  `scripts/verify-current-boundaries.sh` with `MALT_INTEGRATION_REQUIRED=1`
+  and absolute `MALT_CORE_REPO`, `MALT_RUNTIME_REPO` and `GATEWAY_REPO` paths
+  for this checkout, the runtime and the Go Gateway. Record each HEAD and
+  dirty state. Validate standalone builds and releases independently.
 - Keep architecture/import-boundary tests passing whenever packages move.
 - Use a topic branch/worktree, commit verified changes, push the branch, and
   open a draft pull request to `main`; do not edit `main` directly unless the
   maintainer explicitly requests it.
-- Create a branch before editing a detached submodule. Push and review child
-  changes in this repository before an explicit integration pin update;
-  a Core merge does not automatically advance the integration baseline.
+- Keep consumer dependency and release updates in the respective repositories.
