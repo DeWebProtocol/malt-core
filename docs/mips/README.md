@@ -87,6 +87,7 @@ not become the only copy of a schema or specification.
 | [MIP-1012](mip-1012-segment-path-resolution.md) | Final | Standards Track | Core | Define segment arrays, proof-carrying arc composition, and existential resolution. |
 | [MIP-1013](mip-1013-client-gateway-core-boundary.md) | Final | Standards Track | Core | Separate client trust, gateway execution, CAS payload, and UnixFS application-model responsibilities. |
 | [MIP-1014](mip-1014-self-describing-roots.md) | Draft | Standards Track | Core | Assess self-describing Root, input-rule, layout, VC-profile, proof, and writer migration. |
+| [MIP-1015](mip-1015-inline-raw-map-terminals.md) | Draft | Standards Track | Interface | Carry bounded raw bytes in an ordinary Map target. |
 
 ## Promotion Protocol
 
