@@ -168,11 +168,12 @@ Updated binding verified
 
 ## Requirements and execution
 
-Use Go 1.26.0 or newer. Go downloads dependencies on the first build. The six
-examples need no C compiler, Gateway, database, IPFS node, or external payload
-service. CI runs all six with `CGO_ENABLED=0` on Linux amd64 and cross-compiles
-them for macOS amd64/arm64 and Windows amd64. Cross-compilation does not claim
-runtime coverage on those systems.
+Use Go 1.27.5 or newer to run the examples in this checkout. Go downloads
+dependencies on the first build. The six examples need no C compiler,
+Gateway, database, IPFS node, or external payload service. CI runs all six
+with `CGO_ENABLED=0` on Linux amd64 and cross-compiles them for macOS
+amd64/arm64 and Windows amd64. Cross-compilation does not claim runtime
+coverage on those systems.
 
 The examples select IPA256 with `ipa.ProfileDirect`; the composed Object
 example also installs KZG4096. IPA's execution profile controls precomputation,

@@ -15,6 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Raise the minimum Go version for the Core module from 1.26.8 to 1.27.5
+  to support `github.com/consensys/gnark-crypto` v0.23.0.
+
 - Compute CPU KZG openings at every occupancy using a sparse quotient
   and fixed public unit-polynomial openings. This preserves exact proof bytes,
   checked primitive Prove and receiver verification.

@@ -28,8 +28,10 @@ query.
 
 ## Requirements and installation
 
-This repository provides the Go implementation and SDK for MALT. You need
-**Go 1.26.0 or newer**. Go downloads the required packages automatically.
+Building the MALT Core SDK from this checkout requires **Go 1.27.5 or newer**,
+as specified in [go.mod](go.mod). For a published release, including the
+quick start below, check the `go.mod` at that release's tag.
+
 The examples run locally without a server or database. They are tested on Linux.
 macOS and Windows builds are also checked; see the
 [examples guide](examples/README.md#requirements-and-execution) for platform
