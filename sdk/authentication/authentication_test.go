@@ -21,6 +21,20 @@ import (
 )
 
 func TestCandidateRoundTripOpaqueLabelsAndIndependentVerification(t *testing.T) {
+	sum, _ := mh.Sum([]byte("payload"), mh.SHA2_256, -1)
+	t.Run("reference", func(t *testing.T) { roundTripTarget(t, cid.NewCidV1(cid.Raw, sum)) })
+	for _, value := range [][]byte{nil, []byte("abc"), bytes.Repeat([]byte{0xff}, 64)} {
+		t.Run("inline", func(t *testing.T) {
+			target, err := maltcid.InlineRaw(value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			roundTripTarget(t, target)
+		})
+	}
+}
+
+func roundTripTarget(t *testing.T, target cid.Cid) {
 	ctx := context.Background()
 	scheme, err := ipa.NewCommitterScheme(ipa.ProfileDirect)
 	if err != nil {
@@ -31,8 +45,6 @@ func TestCandidateRoundTripOpaqueLabelsAndIndependentVerification(t *testing.T) 
 		t.Fatal(err)
 	}
 	e := engine.New(profiles)
-	sum, _ := mh.Sum([]byte("payload"), mh.SHA2_256, -1)
-	target := cid.NewCidV1(cid.Raw, sum)
 	selector := []byte{'a', '/', 0xff}
 	state := engine.State{Descriptor: maltcid.RootDescriptor{Layout: maltcid.Map, DerivationProfile: uint8(derivation.SHA256), Profile: maltcid.IPA256}, Entries: []engine.Entry{{Label: selector, Target: target}}}
 	candidate, err := authentication.Prepare(ctx, e, state)
@@ -80,6 +92,9 @@ func TestCandidateRoundTripOpaqueLabelsAndIndependentVerification(t *testing.T) 
 		t.Fatal("unknown derivation verified")
 	}
 
+	if !result.Binding.Target.Equals(target) {
+		t.Fatal("changed binding")
+	}
 	result.Binding.Target = cid.Undef
 	if ok, _ := authentication.Verify(verifier, q, result); ok {
 		t.Fatal("tampered target verified")
